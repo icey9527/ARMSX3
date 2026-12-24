@@ -178,7 +178,7 @@ inline int futex(volatile void* uaddr, int futex_op, uint val, const timespec* t
 				{
 					rec.cv.wait(lock, FN(!rec.mask));
 				}
-				else if (futex_op == FUTEX_WAIT)
+				else
 				{
 					const auto nsec = std::chrono::nanoseconds(timeout->tv_nsec + timeout->tv_sec * 1000000000ull);
 
@@ -197,10 +197,6 @@ inline int futex(volatile void* uaddr, int futex_op, uint val, const timespec* t
 							}
 						}
 					}
-				}
-				else
-				{
-					// TODO: absolute timeout
 				}
 
 				return res;
