@@ -96,7 +96,7 @@ struct NumberRow: View {
     let format: NumberFormat
     let step: Double?
     let defaultValue: Double?
-    let settings: SettingsStore
+    @ObservedObject var settings: SettingsStore
     @Environment(\.numberRowActivity) private var activity
     @Environment(\.numberRowStyle) private var style
     @State private var editing = false
@@ -133,7 +133,7 @@ struct NumberRow: View {
         .controllerAccessibilityAdjustableTarget(id: nil, label: label, value: readout,
                                                  onActivate: { nudge(1) }, onIncrement: { nudge(1) },
                                                  onDecrement: { nudge(-1) })
-        .onChange(of: value) { _, newValue in
+        .compatOnChange(of: value) { _, newValue in
             if editing { activity?.update(label, format.text(newValue), true) }
         }
     }
@@ -168,13 +168,13 @@ struct ConfirmedSettingsResetButton: View {
     @State private var done = false
 
     // Every caller passes app copy, so each title is a String Catalog key.
-    init(_ title: LocalizedStringResource, confirmationTitle: LocalizedStringResource,
-         confirmationMessage: LocalizedStringResource, completionMessage: LocalizedStringResource,
+    init(_ title: String, confirmationTitle: String,
+         confirmationMessage: String, completionMessage: String,
          controllerTargetID: String, action: @escaping () -> Void) {
-        self.title = String(localized: title)
-        self.confirmationTitle = String(localized: confirmationTitle)
-        self.confirmationMessage = String(localized: confirmationMessage)
-        self.completionMessage = String(localized: completionMessage)
+        self.title = String(localized: "\(title)")
+        self.confirmationTitle = String(localized: "\(confirmationTitle)")
+        self.confirmationMessage = String(localized: "\(confirmationMessage)")
+        self.completionMessage = String(localized: "\(completionMessage)")
         self.controllerTargetID = controllerTargetID
         self.action = action
     }

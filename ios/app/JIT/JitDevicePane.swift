@@ -3,60 +3,60 @@
 
 import SwiftUI
 
-@MainActor @Observable final class JitDeviceModel {
+@MainActor final class JitDeviceModel: ObservableObject {
     static let shared = JitDeviceModel()
 
     /// Nil when this device's checks could not be read.
-    private(set) var report: DeviceReport?
+    @Published private(set) var report: DeviceReport?
     /// A pairing file is found: ARMSX3's own, or SideStore's read in place.
-    private(set) var pairingImported = false
-    private(set) var pairingValue = ""
+    @Published private(set) var pairingImported = false
+    @Published private(set) var pairingValue = ""
     /// The device turned down the file in use this launch, so the row shows a problem although a file exists.
-    private(set) var pairingRejected = false
-    private(set) var awaitingSideStore = false
-    private(set) var launch: [String: String] = [:]
-    private(set) var ownPairingFound = false
-    private(set) var replacedCaption: String?
-    private(set) var deletedCaption: String?
-    private(set) var documentsNote: String?
+    @Published private(set) var pairingRejected = false
+    @Published private(set) var awaitingSideStore = false
+    @Published private(set) var launch: [String: String] = [:]
+    @Published private(set) var ownPairingFound = false
+    @Published private(set) var replacedCaption: String?
+    @Published private(set) var deletedCaption: String?
+    @Published private(set) var documentsNote: String?
     static let documentsNoteKey = "armsx3.jit.documentsNoteShown"
-    var confirmingDeletePairing = false
-    private(set) var importRefusal: String?
+    @Published var confirmingDeletePairing = false
+    @Published private(set) var importRefusal: String?
     /// An action ran this launch, so the launch helper's word no longer describes the device.
-    private(set) var actedThisLaunch = false
-    private(set) var diskImage = DiskImageState.unknown
+    @Published private(set) var actedThisLaunch = false
+    @Published private(set) var diskImage = DiskImageState.unknown
     /// Settable so a smoke scene can draw the installed rows in a Simulator that has no StikDebug.
-    var stikDebugInstalled = false
+    @Published var stikDebugInstalled = false
     /// Settable for the same reason. LiveContainer declares the scheme itself, so it never counts as SideStore.
-    var sideStoreAvailable = false
-    private(set) var sideStoreLockdown = false
-    private(set) var sideStoreSentNothing = false
-    @ObservationIgnored private var sideStoreRequested = false
-    @ObservationIgnored private var leftForSideStore: NSObjectProtocol?
-    @ObservationIgnored private var sideStoreLeft = false
+    @Published var sideStoreAvailable = false
+    @Published private(set) var sideStoreLockdown = false
+    @Published private(set) var sideStoreSentNothing = false
+    private var sideStoreRequested = false
+    private var leftForSideStore: NSObjectProtocol?
+    private var sideStoreLeft = false
     /// The last mount's result word and the helper's path-free reason token; nil until the player mounts.
-    private(set) var mountResult: String?
-    private(set) var mountReason: String?
-    private(set) var resetCaption: String?
+    @Published private(set) var mountResult: String?
+    @Published private(set) var mountReason: String?
+    @Published private(set) var resetCaption: String?
     /// The old process came back from StikDebug, so the JIT value reads Checking… for the verify window.
-    private(set) var checking = false
-    private(set) var stikDebugReturnedOff = false
+    @Published private(set) var checking = false
+    @Published private(set) var stikDebugReturnedOff = false
     /// This process opened StikDebug, so a return to the foreground is that hand-off coming back.
-    private(set) var openedThisProcess = false
-    @ObservationIgnored private var launchVerified = false
-    @ObservationIgnored private var stikDebugRefused = false
+    @Published private(set) var openedThisProcess = false
+    private var launchVerified = false
+    private var stikDebugRefused = false
 
     /// The verify window, and how long a StikDebug request counts as recent.
     static let verifyWindowNanoseconds: UInt64 = 3_000_000_000
     static let recentRequestSeconds: TimeInterval = 120
 
     /// On the model, so a smoke scene can raise it without a tap.
-    var confirmingReset = false
+    @Published var confirmingReset = false
 
     /// Test JIT Setup, kept on the model so it runs on while the player leaves the pane.
-    private(set) var testRunning = false
-    private(set) var testStage: String?
-    private(set) var testResult: JitTestResult?
+    @Published private(set) var testRunning = false
+    @Published private(set) var testStage: String?
+    @Published private(set) var testResult: JitTestResult?
 
     var diskImageBusy: Bool {
         if case .busy = diskImage { return true }
@@ -296,8 +296,8 @@ import SwiftUI
             switch answer {
             case .added?, .replaced?:
                 actedThisLaunch = true
-                AccessibilityNotification.Announcement(answer == .added ? String(localized: "Pairing file added.")
-                                                                         : String(localized: "Pairing file replaced.")).post()
+                compatAccessibilityAnnouncement(answer == .added ? String(localized: "Pairing file added.")
+                                                                         : String(localized: "Pairing file replaced."))
             case .lockdown?:
                 sideStoreLockdown = true
             case nil:
@@ -354,7 +354,7 @@ import SwiftUI
         let status = ["ready", "unreachable", "download", "pairing", "mount"].contains(result) ? result : "other"
         // Announced once, for the result; the stages are not announced.
         if let sentence = JitNextStep.mountSentence(status) {
-            AccessibilityNotification.Announcement(sentence).post()
+            compatAccessibilityAnnouncement(sentence)
         }
         return result
     }
@@ -381,7 +381,7 @@ import SwiftUI
         let sentence = found == .passed && !jitOn
             ? String(localized: "Built-in JIT is ready. Close ARMSX3 and open it again.")
             : found.passedDetail ?? [found.value, found.fix(liveContainer: liveContainer, tooOld: liveContainerOldVersion)].compactMap { $0 }.joined(separator: ". ")
-        AccessibilityNotification.Announcement(sentence).post()
+        compatAccessibilityAnnouncement(sentence)
     }
 
     /// Deletes only the downloaded copy; the row keeps its value because a mounted image stays mounted until a restart.
@@ -519,17 +519,17 @@ enum JitDeviceHost { case settings, jitOff, setup, inGame }
 struct JitOffScreen: View {
     let reason: String
     let helperOutcome: String
-    let controllerInput: MenuControllerInputRouter
+    @ObservedObject var controllerInput: MenuControllerInputRouter
     /// Opens the menus without JIT; only test builds offer it.
     var onBrowse: (() -> Void)?
 
     var body: some View {
-        NavigationStack {
+        CompatNavigationStack {
             JitDevicePane(host: .jitOff, controller: SettingsControllerContext(input: controllerInput), onBack: { false })
                 #if ARMSX3_TESTER
                 .toolbar {
                     if let onBrowse {
-                        ToolbarItem(placement: .topBarLeading) {
+                        ToolbarItem(placement: .navigationBarLeading) {
                             Button("Browse without JIT", action: onBrowse)
                                 .controllerAccessibilityActionTarget(id: "jitoff.browse", label: "Browse without JIT", action: onBrowse)
                         }
@@ -554,7 +554,7 @@ struct JitDevicePane: View {
     let host: JitDeviceHost
     var controller = SettingsControllerContext()
     let onBack: @MainActor () -> Bool
-    @State private var model = JitDeviceModel.shared
+    @StateObject private var model = JitDeviceModel.shared
     @State private var showingPicker = false
     @State private var pairingRequest: PairingImportRequest?
     @State private var report: ReportRequest?
@@ -647,7 +647,7 @@ struct JitDevicePane: View {
         // Here rather than on JitOffScreen so the button joins this pane's controller scope.
         .toolbar {
             if host == .jitOff && DiagnosticsSession.shared.current != nil {
-                ToolbarItem(placement: .topBarTrailing) {
+                ToolbarItem(placement: .navigationBarTrailing) {
                     Button("Report") { openReport() }
                         .controllerAccessibilityActionTarget(id: "jitoff.report", label: String(localized: "Report")) { openReport() }
                 }
@@ -660,7 +660,7 @@ struct JitDevicePane: View {
                                            onNextTab: controller.onNextTab, onBoundary: controller.onBoundary,
                                            preferredInitialFocusLabel: primary?.title ?? (model.showsMethodRow ? JitCard.methodID : nil))
         .onAppear { model.refresh() }
-        .onChange(of: scenePhase) { _, phase in
+        .compatOnChange(of: scenePhase) { _, phase in
             if phase == .active {
                 model.sceneBecameActive()
                 model.refresh()
@@ -737,7 +737,7 @@ struct JitDevicePane: View {
 
 // Each Built-in or StikDebug row shows only for that method; setup's JIT step draws this card too.
 struct JitCard: View {
-    let model: JitDeviceModel
+    @ObservedObject var model: JitDeviceModel
     let host: JitDeviceHost
     @Binding var showingPicker: Bool
     @Binding var pairingRequest: PairingImportRequest?
@@ -796,7 +796,7 @@ struct JitCard: View {
             }
             if !model.jitOn || model.step.row == Self.fallbackRow {
                 Text(model.codeLine)
-                    .font(.caption.monospaced())
+                    .font(.system(.caption, design: .monospaced))
                     .foregroundStyle(OverlayTheme.textSecondary)
                     .textSelection(.enabled)
                     .fixedSize(horizontal: false, vertical: true)
@@ -941,7 +941,7 @@ struct JitCard: View {
 
 // Nothing is drawn when the checks could not be read; setup's device step draws this card too.
 struct DeviceCard: View {
-    let model: JitDeviceModel
+    @ObservedObject var model: JitDeviceModel
 
     var body: some View {
         if let report = model.report {
@@ -959,7 +959,7 @@ extension View {
     /// The method picker and the pairing import sheet, for the pane and for setup's JIT step.
     func jitActionPresenters(model: JitDeviceModel, controller: SettingsControllerContext, showingPicker: Binding<Bool>,
                              pairingRequest: Binding<PairingImportRequest?>) -> some View {
-        navigationDestination(isPresented: showingPicker) {
+        compatNavigationDestination(isPresented: showingPicker) {
             JitMethodPicker(model: model, controller: controller, onDone: { showingPicker.wrappedValue = false })
         }
         .sheet(item: pairingRequest) { _ in

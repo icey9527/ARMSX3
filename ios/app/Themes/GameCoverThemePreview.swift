@@ -4,7 +4,6 @@
 import CoreGraphics
 import Foundation
 import ImageIO
-import Observation
 import SwiftUI
 
 struct GameCoverThemePreview: Equatable {
@@ -21,11 +20,10 @@ struct GameCoverThemePreview: Equatable {
 
 /// Owns a single transient preview without mutating the user's saved theme.
 @MainActor
-@Observable
-final class GameCoverThemePreviewStore {
+final class GameCoverThemePreviewStore: ObservableObject {
     static let shared = GameCoverThemePreviewStore()
 
-    private(set) var preview: GameCoverThemePreview?
+    @Published private(set) var preview: GameCoverThemePreview?
 
     private init() {}
 }

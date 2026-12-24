@@ -1,12 +1,11 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // The XMB's Photo column, its playlists and its picture viewer, ported from xmbPhotoColumn, XmbPhotoViewer and XmbPhotos in Android's XmbHome.kt and the photo half of XmbPlaylists.kt.
 
-import Observation
 import SwiftUI
 
 /// ARMSX3's pictures (its screenshots, newest first) and the Photo column's playlists: named lists of pictures in the
 /// order they were added, kept by their path under Documents so they survive iOS moving the container.
-@MainActor @Observable final class XmbPhotos {
+@MainActor final class XmbPhotos: ObservableObject {
     static let shared = XmbPhotos()
 
     struct Picture: Equatable, Sendable {
@@ -19,10 +18,10 @@ import SwiftUI
         var pictures: [String]
     }
 
-    private(set) var pictures: [Picture] = []
-    private(set) var playlists: [Playlist] = []
+    @Published private(set) var pictures: [Picture] = []
+    @Published private(set) var playlists: [Playlist] = []
 
-    @ObservationIgnored private var loaded = false
+    private var loaded = false
 
     nonisolated private static let images: Set<String> = ["png", "jpg", "jpeg", "webp"]
     nonisolated private static var documents: URL { FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0] }
@@ -252,7 +251,7 @@ extension XmbHost {
 
 /// The pictures of an album or a playlist, one at a time as large as the panel allows, on black; Left and Right page,
 /// and a slideshow goes on by itself, a picture every five seconds, round again at the end. Circle closes.
-@MainActor @Observable final class XmbPhotoViewing {
+@MainActor final class XmbPhotoViewing: ObservableObject {
     static let shared = XmbPhotoViewing()
 
     struct Show: Equatable {
@@ -262,10 +261,10 @@ extension XmbHost {
         let slideshow: Bool
     }
 
-    private(set) var show: Show?
-    var index = 0
+    @Published private(set) var show: Show?
+    @Published var index = 0
 
-    @ObservationIgnored private var slides: Task<Void, Never>?
+    private var slides: Task<Void, Never>?
 
     func open(title: String, icon: XmbIcon, files: [URL], at index: Int, slideshow: Bool) {
         guard files.indices.contains(index) else { return }
@@ -275,7 +274,7 @@ extension XmbHost {
         guard slideshow, files.count > 1 else { return }
         slides = Task { [weak self] in
             while true {
-                try? await Task.sleep(for: .seconds(5))
+                try? await sleepCompat(for: .seconds(5))
                 guard !Task.isCancelled, let self, let show = self.show else { return }
                 withAnimation { self.index = (self.index + 1) % show.files.count }
             }
@@ -306,11 +305,11 @@ extension XmbHost {
 
 /// The viewer as an XMB panel: the album's icon and title, Back in the corner, and the pictures under them.
 struct XmbPhotoViewer: View {
-    let firmware: XmbFirmware
+    @ObservedObject var firmware: XmbFirmware
     let m: XmbMetrics
+    @ObservedObject private var viewing = XmbPhotoViewing.shared
 
     var body: some View {
-        @Bindable var viewing = XmbPhotoViewing.shared
         if let show = viewing.show {
             VStack(spacing: 0) {
                 HStack(spacing: 16 * m.u) {

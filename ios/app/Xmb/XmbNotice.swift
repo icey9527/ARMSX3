@@ -4,7 +4,7 @@
 import SwiftUI
 import UIKit
 
-@MainActor @Observable final class XmbNotices {
+@MainActor final class XmbNotices: ObservableObject {
     static let shared = XmbNotices()
 
     /// The notices in the order they stack. A new one takes the place of the one of its kind and starts its time again.
@@ -36,8 +36,8 @@ import UIKit
         var id: Int { kind.rawValue }
     }
 
-    private(set) var shown: [Notice] = []
-    @ObservationIgnored private var clocks: [Kind: Task<Void, Never>] = [:]
+    @Published private(set) var shown: [Notice] = []
+    private var clocks: [Kind: Task<Void, Never>] = [:]
 
     private static let defaultAvatar = XmbIcon.firmware(rco: XmbRco.friend, name: "tex_Avatar_Default", symbol: "person.crop.square")
     private static let toldRequestsKey = "rpcn.requests.told"
@@ -47,9 +47,9 @@ import UIKit
         shown.removeAll { $0.kind == kind }
         shown.append(Notice(kind: kind, text: text, detail: detail, icon: icon, picture: picture))
         shown.sort { $0.kind.rawValue < $1.kind.rawValue }
-        AccessibilityNotification.Announcement(text).post()
+        compatAccessibilityAnnouncement(text)
         clocks[kind] = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(kind.seconds))
+            try? await sleepCompat(for: .seconds(kind.seconds))
             guard !Task.isCancelled else { return }
             self?.shown.removeAll { $0.kind == kind }
         }
@@ -103,7 +103,7 @@ import UIKit
 
 /// The stack in the top right, under the clock's bar (50 to 87), its right edge in from the screen's.
 struct XmbNoticeStack: View {
-    let firmware: XmbFirmware
+    @ObservedObject var firmware: XmbFirmware
     let m: XmbMetrics
 
     var body: some View {

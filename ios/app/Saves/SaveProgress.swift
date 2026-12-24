@@ -3,21 +3,21 @@
 
 import SwiftUI
 
-@MainActor @Observable final class SaveProgress {
+@MainActor final class SaveProgress: ObservableObject {
     static let shared = SaveProgress()
     static let pollNanoseconds: UInt64 = 500_000_000
 
-    private(set) var active = false
+    @Published private(set) var active = false
     // The quick-save hotkey starts saves outside the panel.
-    private(set) var fromPanel = false
-    private(set) var seconds = 0
+    @Published private(set) var fromPanel = false
+    @Published private(set) var seconds = 0
     // Nil shows seconds.
-    private(set) var bytes: UInt64?
-    private(set) var lastStatus: Int?
+    @Published private(set) var bytes: UInt64?
+    @Published private(set) var lastStatus: Int?
     // The smoke scene's witness.
-    private(set) var drawnInPanel = false
-    private(set) var drawnAsBanner = false
-    private var poll: Task<Void, Never>?
+    @Published private(set) var drawnInPanel = false
+    @Published private(set) var drawnAsBanner = false
+    @Published private var poll: Task<Void, Never>?
 
     func start(fromPanel: Bool) {
         poll?.cancel()

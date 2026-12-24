@@ -8,26 +8,26 @@ import UIKit
 
 /// What the console does with the game under the cursor: after a moment its music fades in and loops, and its ICON1 plays
 /// in place of its icon. The home says which game is focused; the rest follows from that.
-@MainActor @Observable final class XmbGameMedia {
+@MainActor final class XmbGameMedia: ObservableObject {
     static let shared = XmbGameMedia()
 
     /// True while a game's music plays; the XMB's own music holds still until it ends.
-    private(set) var previewing = false
-    private var iconOwner: String?
-    private var iconFrame: CGImage?
-    private var backdropOwner: String?
-    private var backdropPath: String?
+    @Published private(set) var previewing = false
+    @Published private var iconOwner: String?
+    @Published private var iconFrame: CGImage?
+    @Published private var backdropOwner: String?
+    @Published private var backdropPath: String?
 
-    @ObservationIgnored private var entry: LibraryCache.Entry?
-    @ObservationIgnored private var quiet = true
-    @ObservationIgnored private var still = true
-    @ObservationIgnored private var active = UIApplication.shared.applicationState == .active
+    private var entry: LibraryCache.Entry?
+    private var quiet = true
+    private var still = true
+    private var active = UIApplication.shared.applicationState == .active
     // The folder holding the focused game's PARAM.SFO and media, once looked up.
-    @ObservationIgnored private var dir: URL?
-    @ObservationIgnored private var lookup: Task<Void, Never>?
-    @ObservationIgnored private var sound: Task<Void, Never>?
-    @ObservationIgnored private var icon: Task<Void, Never>?
-    @ObservationIgnored private var player: AVAudioPlayer?
+    private var dir: URL?
+    private var lookup: Task<Void, Never>?
+    private var sound: Task<Void, Never>?
+    private var icon: Task<Void, Never>?
+    private var player: AVAudioPlayer?
 
     private init() {
         observe()
@@ -93,7 +93,7 @@ import UIKit
         guard snd0 != nil || pam != nil else { return }
         let serial = entry.serial
         sound = Task {
-            if waits { try? await Task.sleep(for: .milliseconds(snd0 != nil ? 1200 : 500)) }
+            if waits { try? await sleepCompat(for: .milliseconds(snd0 != nil ? 1200 : 500)) }
             guard !Task.isCancelled else { return }
             let wav = await Self.run {
                 snd0.flatMap { Self.decodedAudio($0, serial) } ?? pam.flatMap { Self.decodedIconAudio($0, serial) }
@@ -129,7 +129,7 @@ import UIKit
         let id = Self.nodeID(entry)
         icon = Task.detached(priority: .userInitiated) { [weak self] in
             // The console waits a beat before the icon moves.
-            try? await Task.sleep(for: .milliseconds(500))
+            try? await sleepCompat(for: .milliseconds(500))
             await Self.play(pam) { frame in await self?.show(frame, id) }
         }
     }
@@ -182,7 +182,7 @@ import UIKit
     nonisolated private static func play(_ pam: URL, show: @escaping (CGImage) async -> Void) async {
         guard var decoder = Rpcs3Bridge.xmbOpenIcon(atPath: pam.path) else { return }
         let rgba = NSMutableData()
-        var start = ContinuousClock.now
+        var start = CompatInstant.now
         var first: Int64 = -1
         var frames = 0
         while !Task.isCancelled {
@@ -197,8 +197,8 @@ import UIKit
                 continue
             }
             if first < 0 { first = ms }
-            let due = start + .milliseconds(ms - first)
-            if due > .now { try? await Task.sleep(until: due, clock: .continuous) }
+            let due = start + CompatDuration.milliseconds(ms - first)
+            if due > .now { try? await sleepCompat(until: due) }
             guard !Task.isCancelled, let image = image(rgba, width: decoder.width, height: decoder.height) else { return }
             frames += 1
             await show(image)
@@ -215,7 +215,7 @@ import UIKit
     // One at a time, so two looks at the same disc image never extract into the same folder.
     nonisolated private static let queue = DispatchQueue(label: "xmb.game-media", qos: .utility)
     // Counts the looks, so a queued one knows it is stale.
-    nonisolated private static let lookups = OSAllocatedUnfairLock(initialState: 0)
+    nonisolated private static let lookups = CompatLock(initialState: 0)
 
     nonisolated private static func run<T>(_ work: @escaping () -> T) async -> T {
         await withCheckedContinuation { done in queue.async { done.resume(returning: work()) } }

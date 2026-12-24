@@ -2,15 +2,13 @@
 // Adapted from ARMSX2's iOS app.
 
 import Foundation
-import Observation
 import UIKit
 
 @MainActor
-@Observable
-final class ARMSX2LogoStore {
+final class ARMSX2LogoStore: ObservableObject {
     static let shared = ARMSX2LogoStore()
 
-    private(set) var image: UIImage?
+    @Published private(set) var image: UIImage?
 
     var hasLogo: Bool { image != nil }
 

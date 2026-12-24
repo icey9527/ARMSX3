@@ -1,20 +1,19 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // Settings' Background pane: it writes only what the lifted background reads, and only Remove Theme deletes a theme.
 
-import PhotosUI
 import SwiftUI
 import UniformTypeIdentifiers
 
 struct BackgroundPaneView: View {
     @Binding var path: [SettingsPane]
     var controller = SettingsControllerContext()
-    @State private var settings = SettingsStore.shared
-    @State private var model = ThemeLibraryModel.shared
+    @StateObject private var settings = SettingsStore.shared
+    @StateObject private var model = ThemeLibraryModel.shared
     @State private var slot: Slot = .primary
     @State private var picking: Picking = .media
     @State private var photosShown = false
     @State private var filesShown = false
-    @State private var photo: PhotosPickerItem?
+    @State private var photo: CompatPhotosPickerItem?
     @State private var editingPalette = false
     @State private var paletteTarget = ThemePaletteTarget.shared
     @State private var paletteBackgroundOnly = false
@@ -70,7 +69,7 @@ struct BackgroundPaneView: View {
                 Text("Dim")
             }
         }
-        .scrollContentBackground(.hidden)
+        .compatScrollContentBackgroundHidden()
         .background(OverlayFrostBackground().ignoresSafeArea())
         .navigationTitle(SettingsPane.background.title)
         .navigationBarTitleDisplayMode(.inline)
@@ -78,8 +77,8 @@ struct BackgroundPaneView: View {
                                            onBack: { pop() }, onContextMenu: { id in offerRemove(navigationID: id) },
                                            onPreviousTab: controller.onPreviousTab, onNextTab: controller.onNextTab,
                                            onBoundary: controller.onBoundary)
-        .photosPicker(isPresented: $photosShown, selection: $photo, matching: .any(of: [.images, .videos]))
-        .onChange(of: photo) { _, item in
+        .compatPhotosPicker(isPresented: $photosShown, selection: $photo, matching: .imagesAndVideos)
+        .compatOnChange(of: photo) { _, item in
             guard let item else { return }
             photo = nil
             let target = slot
@@ -119,7 +118,7 @@ struct BackgroundPaneView: View {
         let busy = model.importing != nil
         Section {
             if let asset, asset.kind == .theme, let entry = model.entry(named: asset.filename) {
-                LabeledContent("Theme") {
+                CompatLabeledContent("Theme") {
                     Text(entry.meta.name).lineLimit(1).truncationMode(.tail)
                 }
             }

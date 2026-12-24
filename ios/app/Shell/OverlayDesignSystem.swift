@@ -185,8 +185,8 @@ struct OverlaySectionCard<Content: View>: View {
         self.content = content()
     }
 
-    init(title: LocalizedStringResource, @ViewBuilder content: () -> Content) {
-        self.title = String(localized: title)
+    init(title: String, @ViewBuilder content: () -> Content) {
+        self.title = String(localized: "\(title)")
         self.content = content()
     }
 
@@ -263,9 +263,9 @@ struct OverlayHeader: View {
     @ScaledMetric(relativeTo: .title3) private var compactGlyphSize: CGFloat = 24
 
     // A literal title is a String Catalog key; a String title is data and is shown as written.
-    init(systemImage: String, title: LocalizedStringResource, subtitle: String? = nil, compact: Bool, inline: Bool = false,
+    init(systemImage: String, title: String, subtitle: String? = nil, compact: Bool, inline: Bool = false,
          rowGutter: CGFloat? = nil) {
-        self.init(systemImage: systemImage, title: String(localized: title), subtitle: subtitle, compact: compact,
+        self.init(systemImage: systemImage, title: String(localized: "\(title)"), subtitle: subtitle, compact: compact,
                   inline: inline, rowGutter: rowGutter)
     }
 
@@ -369,7 +369,7 @@ struct OverlayActionRow: View {
     // A literal label is a String Catalog key; a String label is data and is shown as written.
     init(
         controllerNavigationID: String? = nil,
-        label: LocalizedStringResource,
+        label: String,
         systemImage: String? = nil,
         trailingValue: String? = nil,
         isDestructive: Bool = false,
@@ -377,7 +377,7 @@ struct OverlayActionRow: View {
         showsChevron: Bool = false,
         action: @escaping () -> Void
     ) {
-        self.init(controllerNavigationID: controllerNavigationID, label: String(localized: label),
+        self.init(controllerNavigationID: controllerNavigationID, label: String(localized: "\(label)"),
                   systemImage: systemImage, trailingValue: trailingValue, isDestructive: isDestructive,
                   keepsTrailingValue: keepsTrailingValue, showsChevron: showsChevron, action: action)
     }
@@ -493,11 +493,11 @@ struct OverlayToggleRow: View {
     // A literal label is a String Catalog key; a String label is data and is shown as written.
     init(
         controllerNavigationID: String? = nil,
-        label: LocalizedStringResource,
+        label: String,
         systemImage: String,
         isOn: Binding<Bool>
     ) {
-        self.init(controllerNavigationID: controllerNavigationID, label: String(localized: label),
+        self.init(controllerNavigationID: controllerNavigationID, label: String(localized: "\(label)"),
                   systemImage: systemImage, isOn: isOn)
     }
 

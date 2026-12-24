@@ -1232,10 +1232,10 @@ struct ThemePaletteEditor: View {
   var body: some View {
     editorSurface
       .preferredColorScheme(.dark)
-      .presentationBackground(.clear)
-      .presentationDragIndicator(isShowingBackgroundOnly ? .hidden : .visible)
+      .compatPresentationBackgroundClear()
+      .compatPresentationDragIndicator(visible: !isShowingBackgroundOnly)
       .onAppear(perform: prepareEditor)
-      .onChange(of: currentEditorSnapshot) { oldSnapshot, newSnapshot in
+      .compatOnChange(of: currentEditorSnapshot) { oldSnapshot, newSnapshot in
         handleEditorSnapshotChange(from: oldSnapshot, to: newSnapshot)
       }
       .onDisappear(perform: tearDownEditor)
@@ -1270,7 +1270,7 @@ struct ThemePaletteEditor: View {
 
   private var editorNavigation: AnyView {
     AnyView(
-      NavigationStack {
+      CompatNavigationStack {
         editorScroll
       }
       .simultaneousGesture(tabSwipeGesture)
@@ -1291,7 +1291,7 @@ struct ThemePaletteEditor: View {
         ScrollView {
           editorSections
         }
-        .onChange(of: scrollToTopRequest) { _, _ in
+        .compatOnChange(of: scrollToTopRequest) { _, _ in
           var transaction = Transaction(animation: nil)
           transaction.disablesAnimations = true
           withTransaction(transaction) {
@@ -1550,7 +1550,7 @@ struct ThemePaletteEditor: View {
 
     backgroundPreviewTask = Task { @MainActor in
       if beforeDuration > 0 {
-        try? await Task.sleep(for: .seconds(beforeDuration))
+        try? await sleepCompat(for: .seconds(beforeDuration))
         guard !Task.isCancelled else { return }
 
         var themeTransaction = Transaction(animation: nil)
@@ -1563,7 +1563,7 @@ struct ThemePaletteEditor: View {
 
       guard activeSliderTitle == nil else { return }
       if afterDuration > 0 {
-        try? await Task.sleep(for: .seconds(afterDuration))
+        try? await sleepCompat(for: .seconds(afterDuration))
         guard !Task.isCancelled else { return }
       }
       endBackgroundPreview()
@@ -1576,7 +1576,7 @@ struct ThemePaletteEditor: View {
 
     backgroundPreviewTask = Task { @MainActor in
       if afterDuration > 0 {
-        try? await Task.sleep(for: .seconds(afterDuration))
+        try? await sleepCompat(for: .seconds(afterDuration))
         guard !Task.isCancelled else { return }
       }
       endBackgroundPreview()
@@ -1639,7 +1639,7 @@ struct ThemePaletteEditor: View {
     }
 
     previewFadeTask = Task { @MainActor in
-      try? await Task.sleep(for: .milliseconds(100))
+      try? await sleepCompat(for: .milliseconds(100))
       guard !Task.isCancelled, backgroundPreviewOpacity == 0 else { return }
 
       activeUpdatedTheme = nil
@@ -1748,7 +1748,7 @@ struct ThemePaletteEditor: View {
 
     historyCommitTask?.cancel()
     historyCommitTask = Task { @MainActor in
-      try? await Task.sleep(for: .milliseconds(300))
+      try? await sleepCompat(for: .milliseconds(300))
       guard !Task.isCancelled else { return }
       commitPendingUndoSnapshot()
     }

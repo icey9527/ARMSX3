@@ -2,7 +2,6 @@
 // Adapted from ARMSX2's iOS app.
 
 import CoreGraphics
-import Observation
 import UIKit
 
 // A snap line the dragged piece meets, in pad points.
@@ -13,27 +12,27 @@ struct PadGuide: Hashable {
 }
 
 // The layout editor's state: a draft of the whole layout, undo, and the gesture in flight.
-@MainActor @Observable final class PadEditor {
+@MainActor final class PadEditor: ObservableObject {
     let serial: String?
     // The layout the draft was opened from, and goes back into on Done.
-    var choice: PadLayoutChoice
+    @Published var choice: PadLayoutChoice
     // What the game used when the editor opened, so Done with nothing changed has nothing to ask.
     let openedChoice: PadLayoutChoice
     // False when opened from the Layouts list, where saving edits a layout without switching every game to it.
-    var makesShared = true
-    var draft: PadLayout
-    private(set) var opened: PadLayout
+    @Published var makesShared = true
+    @Published var draft: PadLayout
+    @Published private(set) var opened: PadLayout
 
-    var slot: PadSlot = .portrait
-    var area: CGSize = .zero
-    var fold: ClosedRange<CGFloat>?
-    var frames: [PadPiece: CGRect] = [:]
-    var selected: PadPiece?
-    var mirror = true
-    var snap = true
-    var grid = false
-    var showTouch = false
-    var trying = false {
+    @Published var slot: PadSlot = .portrait
+    @Published var area: CGSize = .zero
+    @Published var fold: ClosedRange<CGFloat>?
+    @Published var frames: [PadPiece: CGRect] = [:]
+    @Published var selected: PadPiece?
+    @Published var mirror = true
+    @Published var snap = true
+    @Published var grid = false
+    @Published var showTouch = false
+    @Published var trying = false {
         didSet {
             PadTouches.shared.liftAll()
             PadTouches.shared.heldSticks = []
@@ -41,18 +40,18 @@ struct PadGuide: Hashable {
             if trying { selected = nil }
         }
     }
-    private(set) var guides: Set<PadGuide> = []
+    @Published private(set) var guides: Set<PadGuide> = []
     // Per slot, so Undo never changes an orientation that is not on screen.
-    private var undoStacks: [PadSlot: [PadSlotLayout]] = [:]
-    private var redoStacks: [PadSlot: [PadSlotLayout]] = [:]
+    @Published private var undoStacks: [PadSlot: [PadSlotLayout]] = [:]
+    @Published private var redoStacks: [PadSlot: [PadSlotLayout]] = [:]
 
     // A gesture records its undo step on its first real change, so a plain tap only selects.
-    @ObservationIgnored private var gesture: (piece: PadPiece, frame: CGRect, size: CGFloat, recorded: Bool)?
+    private var gesture: (piece: PadPiece, frame: CGRect, size: CGFloat, recorded: Bool)?
     // Steps on the same setting of the same piece in quick succession, such as a held + button, undo as one.
-    @ObservationIgnored private var lastStep: (piece: PadPiece, setting: Int, at: Date)?
-    private(set) var dragging = false
-    private(set) var resizing = false
-    @ObservationIgnored private let tick = UISelectionFeedbackGenerator()
+    private var lastStep: (piece: PadPiece, setting: Int, at: Date)?
+    @Published private(set) var dragging = false
+    @Published private(set) var resizing = false
+    private let tick = UISelectionFeedbackGenerator()
 
     static let snapReach: CGFloat = 6
     static let margin: CGFloat = 16

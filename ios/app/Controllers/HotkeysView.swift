@@ -4,7 +4,7 @@
 import Combine
 import SwiftUI
 
-@MainActor @Observable final class HotkeysModel {
+@MainActor final class HotkeysModel: ObservableObject {
     enum Alert: Equatable {
         // `chord` (raw) already belongs to `holder`; the player asked for it on `action`.
         case conflict(chord: String, holder: String, action: String)
@@ -12,12 +12,12 @@ import SwiftUI
         case refused(action: String)
     }
 
-    private(set) var capturing: String?
-    var alert: Alert?
+    @Published private(set) var capturing: String?
+    @Published var alert: Alert?
     // The no-controller smoke scene injects `readsController`, since its simulator gets the Mac's controller.
-    private(set) var controllerConnected: Bool
-    @ObservationIgnored private let readsController: @MainActor () -> Bool
-    @ObservationIgnored private var timeout: Task<Void, Never>?
+    @Published private(set) var controllerConnected: Bool
+    private let readsController: @MainActor () -> Bool
+    private var timeout: Task<Void, Never>?
 
     init(readsController: @escaping @MainActor () -> Bool = { GamepadPoller.readsAController }) {
         self.readsController = readsController
@@ -42,7 +42,7 @@ import SwiftUI
         capturing = action
         timeout?.cancel()
         timeout = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(10))
+            try? await sleepCompat(for: .seconds(10))
             guard !Task.isCancelled, self?.capturing == action else { return }
             router.cancelHotkeyCapture()
         }
@@ -95,7 +95,7 @@ import SwiftUI
 struct HotkeysView: View {
     @Binding var path: [SettingsPane]
     var controller = SettingsControllerContext()
-    @State private var model: HotkeysModel
+    @StateObject private var model: HotkeysModel
     @State private var confirmingReset = false
     @State private var clearingAction: String?
     @Environment(\.menuControllerInputRouter) private var environmentRouter
@@ -107,7 +107,7 @@ struct HotkeysView: View {
          model: HotkeysModel? = nil) {
         _path = path
         self.controller = controller
-        _model = State(initialValue: model ?? HotkeysModel())
+        _model = StateObject(wrappedValue: model ?? HotkeysModel())
     }
 
     static func navigationID(_ action: String) -> String { "settings.hotkey." + action }

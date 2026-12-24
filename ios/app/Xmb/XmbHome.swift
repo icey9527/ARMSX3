@@ -4,15 +4,15 @@
 import SwiftUI
 
 struct XmbHomeView: View {
-    @State private var host: XmbHost
-    @State private var boot = XmbBootClock.shared
+    @StateObject private var host: XmbHost
+    @StateObject private var boot = XmbBootClock.shared
     @Environment(\.scenePhase) private var scenePhase
     @State private var setupAfterSheet = false
     /// False while the library's grid or a game the XMB did not open stands in its place: nothing draws and the pad is let go.
     private let visible: Bool
 
     init(host: XmbHost, visible: Bool = true) {
-        _host = State(initialValue: host)
+        _host = StateObject(wrappedValue: host)
         self.visible = visible
     }
 
@@ -33,7 +33,7 @@ struct XmbHomeView: View {
             .statusBarHidden()
             .persistentSystemOverlays(.hidden)
             .preferredColorScheme(.dark)
-            .onChange(of: visible, initial: true) { _, shown in
+            .compatOnChange(of: visible, initial: true) { _, shown in
                 host.shown = shown
                 host.capture()
                 // While the library stands in for the XMB, its music and a video it was playing wait where they were.
@@ -71,18 +71,18 @@ struct XmbHomeView: View {
                 host.leave()
             }
             // One sound at a time: the music waits while a video plays.
-            .onChange(of: XmbVideoPlayback.shared.isOpen) { _, open in
+            .compatOnChange(of: XmbVideoPlayback.shared.isOpen) { _, open in
                 if open { host.media.stop() } else if host.shown { host.media.resume() }
             }
-            .onChange(of: host.shown && host.state.current?.id == "video") { _, on in
+            .compatOnChange(of: host.shown && host.state.current?.id == "video") { _, on in
                 if on { XmbVideos.shared.refreshAll() }
             }
-            .onChange(of: host.updates.waitingLaunch) { _, name in host.launchWaitChanged(name) }
+            .compatOnChange(of: host.updates.waitingLaunch) { _, name in host.launchWaitChanged(name) }
             // The clock's picture follows the avatar wherever it was changed.
-            .onChange(of: host.rpcn.currentAvatar) { _, _ in Task { await host.readAvatar() } }
-            .onChange(of: host.controllerInput?.isMenuActive) { _, _ in host.capture() }
-            .onChange(of: host.covered || XmbLibraryCover.shared.rootModal) { _, _ in host.capture() }
-            .onChange(of: host.controllerInput?.latestEvent) { _, event in
+            .compatOnChange(of: host.rpcn.currentAvatar) { _, _ in Task { await host.readAvatar() } }
+            .compatOnChange(of: host.controllerInput?.isMenuActive) { _, _ in host.capture() }
+            .compatOnChange(of: host.covered || XmbLibraryCover.shared.rootModal) { _, _ in host.capture() }
+            .compatOnChange(of: host.controllerInput?.latestEvent) { _, event in
                 guard let event, event.captureOwner == XmbHost.captureOwner, !host.covered, !boot.isShuttingDown else { return }
                 // During the boot a press only skips it.
                 if boot.isRunning {
@@ -91,15 +91,15 @@ struct XmbHomeView: View {
                 }
                 host.press(event.command)
             }
-            .onChange(of: host.gameFocus(booting: boot.isRunning || boot.isShuttingDown), initial: true) { _, focus in
+            .compatOnChange(of: host.gameFocus(booting: boot.isRunning || boot.isShuttingDown), initial: true) { _, focus in
                 XmbGameMedia.shared.focus(focus.node.flatMap(host.entry), quiet: focus.quiet, still: focus.still)
             }
             // Friends are read while their column is in view. A sheet over it does not stop that.
-            .onChange(of: host.shown && host.state.current?.id == "rpcn" && !boot.isRunning, initial: true) { _, on in
+            .compatOnChange(of: host.shown && host.state.current?.id == "rpcn" && !boot.isRunning, initial: true) { _, on in
                 XmbFriendsPolling.shared.setShown(on)
             }
             // Leaving the app ends the boot, so its sound does not play on over another app.
-            .onChange(of: scenePhase) { _, phase in
+            .compatOnChange(of: scenePhase) { _, phase in
                 if phase != .active { boot.skip() }
             }
             .task { await host.start() }
@@ -110,11 +110,11 @@ struct XmbHomeView: View {
                 Task { await host.library.refresh(probeKnown: false) }
             }
             // An update that fails while the player is elsewhere is said, as the library's pill turns warm.
-            .onChange(of: host.updates.pillFailed) { _, failed in
+            .compatOnChange(of: host.updates.pillFailed) { _, failed in
                 if failed, let text = host.updates.pillText { XmbNotices.shared.post(text) }
             }
             // The launch's notices wait until the XMB is seen and its boot is over, so they are neither hidden nor talked over.
-            .onChange(of: visible && host.booted && !boot.isRunning && host.launchNoticesDue, initial: true) { _, due in
+            .compatOnChange(of: visible && host.booted && !boot.isRunning && host.launchNoticesDue, initial: true) { _, due in
                 guard due else { return }
                 host.launchNoticesDue = false
                 Task { await host.sayLaunchNotices() }
@@ -205,18 +205,20 @@ struct XmbHomeView: View {
 
 /// A settings pane as a sheet over the XMB, with the Settings list under it and Done to close.
 struct XmbSettingsSheet: View {
-    let model: SettingsScreenModel
+    @ObservedObject var model: SettingsScreenModel
     @State var path: [SettingsPane]
     var controllerInput: MenuControllerInputRouter?
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        NavigationStack(path: $path) {
+        CompatPathNavigationStack(path: $path) {
             SettingsScreen(model: model, path: $path,
                            controller: SettingsControllerContext(input: controllerInput, onCloseHost: { dismiss(); return true }))
                 .navigationTitle("Settings")
                 .navigationBarTitleDisplayMode(.inline)
-                .toolbar { ToolbarItem(placement: .topBarLeading) { Button("Done") { dismiss() } } }
+                .toolbar { ToolbarItem(placement: .navigationBarLeading) { Button("Done") { dismiss() } } }
+        } destination: { pane in
+            SettingsPaneDestination(model: model, path: $path, controller: SettingsControllerContext(input: controllerInput, onCloseHost: { dismiss(); return true }), pane: pane)
         }
         .settingsFailureAlert(model)
         .preferredColorScheme(.dark)

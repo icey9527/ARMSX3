@@ -5,7 +5,7 @@ import SwiftUI
 
 struct SettingRow: View {
     let leaf: SettingLeaf
-    let model: SettingsScreenModel
+    @ObservedObject var model: SettingsScreenModel
     @Binding var path: [SettingsPane]
 
     @State private var editing = false
@@ -81,10 +81,10 @@ struct SettingRow: View {
         }
     }
 
-    private var markerLayout: AnyLayout {
+    private var markerLayout: CompatAnyLayout {
         dynamicTypeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
-            : AnyLayout(HStackLayout(spacing: 8))
+            ? CompatAnyLayout.vertical(spacing: 4)
+            : CompatAnyLayout.horizontal(spacing: 8)
     }
 
     @ViewBuilder private var control: some View {

@@ -8,7 +8,7 @@ import SwiftUI
 /// The boot's own layers, over the wave and the XMB: black until the wave starts, then the logo under its light.
 /// A tap skips it. It draws nothing once the boot is over.
 struct XmbBootView: View {
-    let clock: XmbBootClock
+    @ObservedObject var clock: XmbBootClock
 
     var body: some View {
         if clock.isRunning {
@@ -64,7 +64,7 @@ struct XmbBootLogo: View {
 
 /// The way out of XMB mode, over every screen while it runs: the black, then the app's intro on it.
 struct XmbShutdownView: View {
-    let clock: XmbBootClock
+    @ObservedObject var clock: XmbBootClock
 
     var body: some View {
         if clock.isShuttingDown {
@@ -82,34 +82,34 @@ struct XmbShutdownView: View {
 
 /// Runs the boot when XMB mode appears and the way out when the player leaves it, a frame at a time. The wave, the
 /// sparkles and the XMB read their levels here; every level is 1 at rest.
-@MainActor @Observable final class XmbBootClock: NSObject {
+@MainActor final class XmbBootClock: NSObject, ObservableObject {
     static let shared = XmbBootClock()
 
     private enum Phase { case idle, boot, darken, intro, lift }
 
     /// The boot is playing: Cross and Circle skip it and the pad does nothing else.
-    private(set) var isRunning = false
+    @Published private(set) var isRunning = false
     /// XMB mode is being left: the pad does nothing.
-    private(set) var isShuttingDown = false
+    @Published private(set) var isShuttingDown = false
     /// Seconds into the boot.
-    private(set) var seconds = XmbBootTimeline.end
-    private(set) var wave = 1.0
-    private(set) var color = 1.0
-    private(set) var sparkles = 1.0
+    @Published private(set) var seconds = XmbBootTimeline.end
+    @Published private(set) var wave = 1.0
+    @Published private(set) var color = 1.0
+    @Published private(set) var sparkles = 1.0
     /// The XMB's alpha; it also sits (1 - reveal) * XmbBootTimeline.revealRise points low.
-    private(set) var reveal = 1.0
-    private(set) var black = 0.0
+    @Published private(set) var reveal = 1.0
+    @Published private(set) var black = 0.0
     /// The black over every screen while XMB mode is left.
-    private(set) var dark = 0.0
-    private(set) var showsIntro = false
+    @Published private(set) var dark = 0.0
+    @Published private(set) var showsIntro = false
 
-    @ObservationIgnored private var phase = Phase.idle
-    @ObservationIgnored private var link: CADisplayLink?
-    @ObservationIgnored private var began: CFTimeInterval = 0
-    @ObservationIgnored private var sound: AVAudioPlayer?
-    @ObservationIgnored private var exit: (() -> Void)?
-    @ObservationIgnored private var introLimit: Task<Void, Never>?
-    @ObservationIgnored private var musicIn: Task<Void, Never>?
+    private var phase = Phase.idle
+    private var link: CADisplayLink?
+    private var began: CFTimeInterval = 0
+    private var sound: AVAudioPlayer?
+    private var exit: (() -> Void)?
+    private var introLimit: Task<Void, Never>?
+    private var musicIn: Task<Void, Never>?
 
     /// The boot, from black. The sound and the clock start together, so a slow first frame cannot put one ahead.
     func start() {
@@ -123,7 +123,7 @@ struct XmbShutdownView: View {
         // The music waits for the startup sound to end, then comes in under the menu.
         XmbMedia.shared.hold()
         musicIn = Task { [length = sound?.duration ?? 0] in
-            try? await Task.sleep(for: .seconds(length))
+            try? await sleepCompat(for: .seconds(length))
             if !Task.isCancelled { XmbMedia.shared.fadeIn() }
         }
         run()
@@ -138,7 +138,7 @@ struct XmbShutdownView: View {
             sound.setVolume(0, fadeDuration: 1.5)
             musicIn?.cancel()
             Task {
-                try? await Task.sleep(for: .seconds(1.5))
+                try? await sleepCompat(for: .seconds(1.5))
                 sound.stop()
                 XmbMedia.shared.fadeIn()
             }
@@ -209,7 +209,7 @@ struct XmbShutdownView: View {
                 }
                 showsIntro = true
                 introLimit = Task {
-                    try? await Task.sleep(for: .seconds(XmbShutdownTimeline.introLimit))
+                    try? await sleepCompat(for: .seconds(XmbShutdownTimeline.introLimit))
                     if !Task.isCancelled { introFinished() }
                 }
             }

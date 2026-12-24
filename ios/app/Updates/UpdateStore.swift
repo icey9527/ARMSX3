@@ -3,7 +3,6 @@
 
 import Foundation
 import Network
-import Observation
 import SwiftUI
 
 struct NetworkState: Equatable, Sendable {
@@ -20,66 +19,66 @@ struct UpdateSeams {
     var freeBytes: Int64?
     var appActive: Bool?
     var gameRunning: Bool?
-    var successShown: Duration = .seconds(4)
+    var successShown: CompatDuration = .seconds(4)
 
     static let live = UpdateSeams()
 }
 
-@MainActor @Observable final class UpdateStore {
+@MainActor final class UpdateStore: ObservableObject {
     nonisolated static let sessionID = "com.armsx3.updates"
     static let shared = UpdateStore()
 
-    private(set) var lookups: [String: LookupOutcome] = [:]
-    private(set) var jobs: [String: UpdateJob] = [:]
-    private(set) var order: [String] = []
-    private(set) var installed: [String: InstalledUpdate] = [:]
-    private(set) var checking = false
-    private(set) var checked = 0
-    private(set) var total = 0
-    private(set) var rowOrder: [String] = []
-    private(set) var network = NetworkState(online: true, expensive: false, constrained: false)
-    private(set) var installingSerial: String?
-    private(set) var contentRevision = 0
-    private(set) var holdQueue = false
-    private(set) var result: UpdateResult?
-    private(set) var removals = 0
-    private(set) var unseenFailure = false
-    private(set) var firmware: String?
+    @Published private(set) var lookups: [String: LookupOutcome] = [:]
+    @Published private(set) var jobs: [String: UpdateJob] = [:]
+    @Published private(set) var order: [String] = []
+    @Published private(set) var installed: [String: InstalledUpdate] = [:]
+    @Published private(set) var checking = false
+    @Published private(set) var checked = 0
+    @Published private(set) var total = 0
+    @Published private(set) var rowOrder: [String] = []
+    @Published private(set) var network = NetworkState(online: true, expensive: false, constrained: false)
+    @Published private(set) var installingSerial: String?
+    @Published private(set) var contentRevision = 0
+    @Published private(set) var holdQueue = false
+    @Published private(set) var result: UpdateResult?
+    @Published private(set) var removals = 0
+    @Published private(set) var unseenFailure = false
+    @Published private(set) var firmware: String?
     // The game a launch waits on while its package installs.
-    private(set) var waitingLaunch: String?
-    var openOnUpdates = false
-    var updatesVisible = false
-    var seams = UpdateSeams.live {
+    @Published private(set) var waitingLaunch: String?
+    @Published var openOnUpdates = false
+    @Published var updatesVisible = false
+    @Published var seams = UpdateSeams.live {
         didSet { networkChanged() }
     }
 
-    @ObservationIgnored weak var library: LibraryModel?
-    @ObservationIgnored private var session: URLSession?
-    @ObservationIgnored private var tasks: [String: Int] = [:]
-    @ObservationIgnored private var progressShown = ContinuousClock.now
-    @ObservationIgnored private var folders: (game: URL, exdata: URL)?
-    @ObservationIgnored private var monitored = NetworkState(online: true, expensive: false, constrained: false)
-    @ObservationIgnored private let monitor = NWPathMonitor()
-    @ObservationIgnored private var cancelling: Set<String> = []
-    @ObservationIgnored private var heard: Set<String> = []
-    @ObservationIgnored private var launched = false
-    @ObservationIgnored private var eventsDone = false
-    @ObservationIgnored private var eventWaiters: [CheckedContinuation<Void, Never>] = []
-    @ObservationIgnored private var backgroundTask = UIBackgroundTaskIdentifier.invalid
-    @ObservationIgnored private var recheck: Task<Void, Never>?
-    @ObservationIgnored private var installWaiters: [CheckedContinuation<Bool, Never>] = []
-    @ObservationIgnored private var removing = false
-    @ObservationIgnored private var tally = UpdateResult(updated: 0, failed: 0, name: nil)
-    @ObservationIgnored private var firmwareAsked = false
-    @ObservationIgnored private var launchWait: CheckedContinuation<Bool, Never>?
+    weak var library: LibraryModel?
+    private var session: URLSession?
+    private var tasks: [String: Int] = [:]
+    private var progressShown = CompatInstant.now
+    private var folders: (game: URL, exdata: URL)?
+    private var monitored = NetworkState(online: true, expensive: false, constrained: false)
+    private let monitor = NWPathMonitor()
+    private var cancelling: Set<String> = []
+    private var heard: Set<String> = []
+    private var launched = false
+    private var eventsDone = false
+    private var eventWaiters: [CheckedContinuation<Void, Never>] = []
+    private var backgroundTask = UIBackgroundTaskIdentifier.invalid
+    private var recheck: Task<Void, Never>?
+    private var installWaiters: [CheckedContinuation<Bool, Never>] = []
+    private var removing = false
+    private var tally = UpdateResult(updated: 0, failed: 0, name: nil)
+    private var firmwareAsked = false
+    private var launchWait: CheckedContinuation<Bool, Never>?
     // A package this launch fetched again: true from resume data, false from the start.
-    @ObservationIgnored private(set) var refetched: [String: Bool] = [:]
-    @ObservationIgnored private var attempts: [String: Int] = [:]
-    @ObservationIgnored private var scans = 0
-    @ObservationIgnored private var scanned: [String: Int] = [:]
-    @ObservationIgnored private var retryAfter: Task<Void, Never>?
+    private(set) var refetched: [String: Bool] = [:]
+    private var attempts: [String: Int] = [:]
+    private var scans = 0
+    private var scanned: [String: Int] = [:]
+    private var retryAfter: Task<Void, Never>?
     // A package that passed its check and whose install the core asked to retry later.
-    @ObservationIgnored private var verifiedAhead: URL?
+    private var verifiedAhead: URL?
 
     nonisolated static var journalURL: URL {
         LibraryModel.defaultDirectory.appendingPathComponent("updates.json")
@@ -174,7 +173,7 @@ struct UpdateSeams {
     }
 
     private func announce(_ words: String) {
-        AccessibilityNotification.Announcement(words).post()
+        compatAccessibilityAnnouncement(words)
     }
 
     // Only a GD folder whose own PARAM.SFO names this serial; never while a game runs or anything else installs.
@@ -228,7 +227,7 @@ struct UpdateSeams {
         let session = transfers
         Task {
             let live = Set(await session.allTasks.compactMap(\.taskDescription))
-            try? await Task.sleep(for: .seconds(2))
+            try? await sleepCompat(for: .seconds(2))
             reconcile(live)
         }
     }
@@ -515,7 +514,7 @@ struct UpdateSeams {
             if InstallModel.installInFlight, recheck == nil,
                UpdateQueue.canInstall(appActive: appActive, gameRunning: gameRunning, otherInstall: false, held: holdQueue) {
                 recheck = Task {
-                    try? await Task.sleep(for: .seconds(2))
+                    try? await sleepCompat(for: .seconds(2))
                     recheck = nil
                     pump()
                 }
@@ -624,7 +623,7 @@ struct UpdateSeams {
     private func pumpLater() {
         retryAfter?.cancel()
         retryAfter = Task {
-            try? await Task.sleep(for: .seconds(5))
+            try? await sleepCompat(for: .seconds(5))
             guard !Task.isCancelled else { return }
             retryAfter = nil
             pump()
@@ -643,7 +642,7 @@ struct UpdateSeams {
         guard done.failed == 0 else { return }
         let shown = seams.successShown
         Task {
-            try? await Task.sleep(for: shown)
+            try? await sleepCompat(for: shown)
             if result == done { result = nil }
         }
     }
@@ -700,7 +699,7 @@ struct UpdateSeams {
         let tries = attempts[name, default: 0]
         attempts[name] = tries + 1
         Task {
-            try? await Task.sleep(for: .seconds(UpdateQueue.refetchDelay(tries)))
+            try? await sleepCompat(for: .seconds(UpdateQueue.refetchDelay(tries)))
             guard let job = jobs[serial], !job.isStopped, !cancelling.contains(serial), tasks[name] == nil,
                   job.packages[index].state == .downloading else { return }
             download(job, index, resumeData: resumeData)
@@ -736,7 +735,7 @@ struct UpdateSeams {
         guard current(name, task), let spot = locate(name), let package = jobs[spot.serial]?.packages[spot.index],
               package.state == .downloading else { return }
         // A fast link reports many times a second, and each write redraws everything that shows the progress.
-        let now = ContinuousClock.now
+        let now = CompatInstant.now
         guard abs(bytes - package.received) >= package.package.size / 100 || now - progressShown >= .milliseconds(250) else { return }
         progressShown = now
         jobs[spot.serial]?.packages[spot.index].received = bytes

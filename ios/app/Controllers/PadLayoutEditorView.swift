@@ -44,7 +44,7 @@ extension PadSlot {
 
 // The full-screen editor. In a game it lies over the paused frame; from Settings over a plain backdrop.
 struct PadLayoutEditorView: View {
-    @Bindable var editor: PadEditor
+    @ObservedObject var editor: PadEditor
     var overGame = false
     let onClose: () -> Void
 
@@ -122,10 +122,10 @@ struct PadLayoutEditorView: View {
                 handle($0)
             }
         }
-        .onChange(of: editor.selected) { _, piece in
+        .compatOnChange(of: editor.selected) { _, piece in
             if piece == nil { panelFocused = false } else { dismissHint() }
         }
-        .onChange(of: editor.slot) { _, _ in
+        .compatOnChange(of: editor.slot) { _, _ in
             editor.endGesture()
             editor.selected = nil
             drop = nil
@@ -155,7 +155,7 @@ struct PadLayoutEditorView: View {
                         if let piece = editor.selected { editor.resize(piece, by: value.magnification) }
                     }
             )
-            .onChange(of: canvasPinch) { _, pinching in
+            .compatOnChange(of: canvasPinch) { _, pinching in
                 if !pinching { editor.endGesture(editor.selected) }
             }
     }
@@ -167,7 +167,7 @@ struct PadLayoutEditorView: View {
             PadEditorBar(editor: editor, title: layoutName, onCancel: cancel, onDone: done,
                          onTitle: { toggle(.picker) }, onMore: { toggle(.more) })
                 .frame(maxWidth: barRoom)
-                .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.space)) } action: { barFrame = $0 }
+                .compatOnGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.space)) } action: { barFrame = $0 }
             Group {
                 switch drop {
                 case .more?: moreCard
@@ -335,7 +335,7 @@ struct PadLayoutEditorView: View {
                                                    scopeKey: "game.touchlayout.panel", priority: 500,
                                                    onBack: { panelFocused = false; return true })
                 .fixedSize()
-                .onGeometryChange(for: CGSize.self) { $0.size } action: { panelSize = $0 }
+                .compatOnGeometryChange(for: CGSize.self) { $0.size } action: { panelSize = $0 }
                 .position(dock(for: piece))
                 .transition(.opacity)
         }
@@ -609,7 +609,7 @@ private struct PadEditorDropCard<Content: View>: View {
     @Environment(\.horizontalSizeClass) private var sizeClass
 
     var body: some View {
-        ViewThatFits(in: .vertical) {
+        CompatViewThatFits(in: .vertical) {
             stack
             ScrollView { stack }
         }
@@ -627,7 +627,7 @@ private struct PadEditorDropCard<Content: View>: View {
 // MARK: - Bar
 
 private struct PadEditorBar: View {
-    @Bindable var editor: PadEditor
+    @ObservedObject var editor: PadEditor
     let title: String
     let onCancel: () -> Void
     let onDone: () -> Void
@@ -636,7 +636,7 @@ private struct PadEditorBar: View {
     @Environment(\.uiAccentColour) private var accent
 
     var body: some View {
-        ViewThatFits(in: .horizontal) {
+        CompatViewThatFits(in: .horizontal) {
             HStack(spacing: 4) {
                 cancel
                 undoRedo
@@ -711,7 +711,7 @@ private struct PadEditorBar: View {
                 .accessibilityLabel(Text("Layout"))
                 .accessibilityValue(Text(title))
                 Text(editor.slot.title).font(.subheadline).foregroundStyle(OverlayTheme.textSecondary).lineLimit(1)
-                    .contentTransition(.opacity)
+                    .compatContentTransitionOpacity()
             }
             .padding(.horizontal, 8)
         }
@@ -769,7 +769,7 @@ private struct PadEditorBar: View {
 
 // A slim card of two rows, so it fits the pad's empty space and leaves every other piece in reach.
 private struct PadPiecePanel: View {
-    @Bindable var editor: PadEditor
+    @ObservedObject var editor: PadEditor
     let piece: PadPiece
     @Environment(\.uiAccentColour) private var accent
 
@@ -794,8 +794,8 @@ private struct PadPiecePanel: View {
                 .accessibilityLabel(Text("Close"))
             }
             .padding(.leading, 4)
-            Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 6) {
-                GridRow {
+            CompatGrid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 6) {
+                CompatGridRow {
                     stepper("Size", placement.size) { editor.step(piece, by: $0 * PadPlacement.step) }
                     if piece.isStick {
                         stepper("Opacity", placement.opacity) { editor.stepOpacity(piece, by: $0 * 0.1) }
@@ -803,7 +803,7 @@ private struct PadPiecePanel: View {
                         stepper("Touch Area", placement.touch) { editor.stepTouch(piece, by: $0 * 0.1) }
                     }
                 }
-                GridRow {
+                CompatGridRow {
                     if piece.isStick {
                         tile("Floating", spoken: "Floating Stick", piece == .lstick ? "l.joystick" : "r.joystick", on: floating) {
                             editor.setFloating(piece, !floating)
@@ -850,8 +850,8 @@ private struct PadPiecePanel: View {
     }
 
     // A caption over the value and the quick menu's −/+ glyphs, which repeat while held.
-    private func stepper(_ label: LocalizedStringResource, _ value: CGFloat, step: @escaping (CGFloat) -> Void) -> some View {
-        let name = String(localized: label)
+    private func stepper(_ label: String, _ value: CGFloat, step: @escaping (CGFloat) -> Void) -> some View {
+        let name = String(localized: "\(label)")
         let percent = "\(Int((value * 100).rounded()))%"
         return VStack(alignment: .leading, spacing: 0) {
             Text(name)
@@ -889,22 +889,22 @@ private struct PadPiecePanel: View {
     }
 
     // An icon over a short word. With `on`, a toggle in the bar's Mirror look: accent on a faint accent fill.
-    private func tile(_ label: LocalizedStringResource, spoken: LocalizedStringResource? = nil, _ symbol: String, on: Bool? = nil,
+    private func tile(_ label: String, spoken: String? = nil, _ symbol: String, on: Bool? = nil,
                       run: @escaping () -> Void) -> some View {
         let lit = on ?? false
         return Button(action: run) {
             VStack(spacing: 2) {
                 Image(systemName: symbol).font(.body).frame(height: 22)
-                Text(label).font(.caption2).lineLimit(1)
+                Text(LocalizedStringKey(label)).font(.caption2).lineLimit(1)
             }
             .foregroundStyle(lit ? accent : OverlayTheme.textPrimary)
             .frame(minWidth: 52, minHeight: 48)
             .background(lit ? accent.opacity(0.16) : .clear, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
             .contentShape(Rectangle())
         }
-        .accessibilityLabel(Text(spoken ?? label))
+        .accessibilityLabel(Text(LocalizedStringKey(spoken ?? label)))
         .accessibilityValue(on.map { Text($0 ? "On" : "Off") } ?? Text(verbatim: ""))
-        .controllerAccessibilityActionTarget(label: String(localized: spoken ?? label), action: run)
+        .controllerAccessibilityActionTarget(label: String(localized: "\(spoken ?? label)"), action: run)
     }
 }
 
@@ -912,7 +912,7 @@ private struct PadPiecePanel: View {
 
 // Touch areas, overlaps, guides, the grid and floating-stick zones; none of them takes a touch.
 private struct PadEditorMarks: View {
-    let editor: PadEditor
+    @ObservedObject var editor: PadEditor
     let accent: Color
     @Environment(\.uiCriticalTextColour) private var critical
 
@@ -1043,7 +1043,7 @@ struct PadPieceEditOverlay: View {
                     )
                 if selected { handle(editor) }
             }
-            .onChange(of: holding || pinching || stretching) { _, active in
+            .compatOnChange(of: holding || pinching || stretching) { _, active in
                 if !active { editor.endGesture(piece) }
             }
             .accessibilityElement()
@@ -1100,7 +1100,7 @@ struct PadPieceEditOverlay: View {
 
 // The selected floating stick's zone resizes from its corner nearest the pad's middle.
 private struct PadZoneHandle: View {
-    let editor: PadEditor
+    @ObservedObject var editor: PadEditor
     let stick: PadPiece
     @Environment(\.uiAccentColour) private var accent
     @GestureState private var dragging = false
@@ -1124,7 +1124,7 @@ private struct PadZoneHandle: View {
                         started = true
                     }
             )
-            .onChange(of: dragging) { _, down in if !down { started = false } }
+            .compatOnChange(of: dragging) { _, down in if !down { started = false } }
             .accessibilityHidden(true)
     }
 }

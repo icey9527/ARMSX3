@@ -2,7 +2,6 @@
 // Discord rich presence: the sign-in, what ARMSX3 shows while playing or in the library, and the friends who have it open.
 
 import Foundation
-import Observation
 import Security
 import UIKit
 
@@ -11,17 +10,17 @@ struct DiscordAccount: Equatable {
     var avatarURL: String
 }
 
-@MainActor @Observable final class DiscordPresence {
+@MainActor final class DiscordPresence: ObservableObject {
     static let shared = DiscordPresence()
 
     enum Link: Equatable { case unavailable, signedOut, signingIn, connecting, connected }
 
-    private(set) var link: Link
-    private(set) var account: DiscordAccount?
-    private(set) var friends: [DiscordFriend] = []
+    @Published private(set) var link: Link
+    @Published private(set) var account: DiscordAccount?
+    @Published private(set) var friends: [DiscordFriend] = []
     // Why the last sign-in ended, shown in the pane until the next attempt.
-    private(set) var notice: String?
-    var showGame: Bool {
+    @Published private(set) var notice: String?
+    @Published var showGame: Bool {
         didSet {
             UserDefaults.standard.set(showGame, forKey: Self.showGameKey)
             apply()
@@ -41,18 +40,18 @@ struct DiscordAccount: Equatable {
 
     private enum Sent: Equatable { case nothing, cleared, activity(DiscordActivity) }
 
-    @ObservationIgnored private let bridge = DiscordBridge.shared
-    @ObservationIgnored private var started = false
-    @ObservationIgnored private var foreground = true
-    @ObservationIgnored private var game: DiscordGame?
-    @ObservationIgnored private var sent = Sent.nothing
-    @ObservationIgnored private var signInDeadline: Date?
-    @ObservationIgnored private var waitingPolls = 0
-    @ObservationIgnored private var stuckLimit = DiscordPresence.stuckPolls
-    @ObservationIgnored private var pumpTimer: Timer?
-    @ObservationIgnored private var pollTimer: Timer?
-    @ObservationIgnored private var flushTask = UIBackgroundTaskIdentifier.invalid
-    @ObservationIgnored private var flushGeneration = 0
+    private let bridge = DiscordBridge.shared
+    private var started = false
+    private var foreground = true
+    private var game: DiscordGame?
+    private var sent = Sent.nothing
+    private var signInDeadline: Date?
+    private var waitingPolls = 0
+    private var stuckLimit = DiscordPresence.stuckPolls
+    private var pumpTimer: Timer?
+    private var pollTimer: Timer?
+    private var flushTask = UIBackgroundTaskIdentifier.invalid
+    private var flushGeneration = 0
 
     private init() {
         showGame = UserDefaults.standard.object(forKey: Self.showGameKey) as? Bool ?? true

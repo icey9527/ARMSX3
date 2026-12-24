@@ -18,11 +18,11 @@ struct SetupFlow: View {
     static let runAgainNotification = Notification.Name("ARMSX3RunSetupAgain")
 
     let start: Int
-    let library: LibraryModel
-    let controllerInput: MenuControllerInputRouter
+    @ObservedObject var library: LibraryModel
+    @ObservedObject var controllerInput: MenuControllerInputRouter
     let onEnd: () -> Void
     @State private var path: [Int]
-    @State private var steps: SetupStepsModel
+    @StateObject private var steps: SetupStepsModel
 
     init(start: Int, library: LibraryModel, controllerInput: MenuControllerInputRouter, onEnd: @escaping () -> Void) {
         self.start = start
@@ -32,14 +32,13 @@ struct SetupFlow: View {
         // A resumed step starts with the earlier steps beneath it, so back reaches them.
         let resume = SetupRules.steps.contains(start) ? start : 1
         _path = State(initialValue: resume > 1 ? Array(2...resume) : [])
-        _steps = State(initialValue: SetupStepsModel(library: library))
+        _steps = StateObject(wrappedValue: SetupStepsModel(library: library))
     }
 
     var body: some View {
-        NavigationStack(path: $path) {
+        CompatPathNavigationStack(path: $path) {
             page(1)
-                .navigationDestination(for: Int.self) { page($0) }
-        }
+        } destination: { page($0) }
         .preferredColorScheme(.dark)
         .onAppear {
             // The cover can come up before RootView starts the router, and RootView never appears with JIT off.
@@ -76,23 +75,23 @@ struct SetupFlow: View {
 }
 
 // One per setup cover, so a step keeps what it knows when the player goes back and forth.
-@MainActor @Observable final class SetupStepsModel {
+@MainActor final class SetupStepsModel: ObservableObject {
     static let noGames = String(localized: "No PS3 games were found in that folder. Pick the folder that holds them, or install .pkg games from the library.")
     static let unreadable = String(localized: "That folder couldn't be read. If it is in iCloud Drive, download it first.")
     static let gamesNeedJit = String(localized: "Games are counted once JIT is on.")
     static let firmwareNeedsJit = String(localized: "Firmware can be installed once JIT is on. Install it later from the library's Install screen.")
 
     let library: LibraryModel
-    private(set) var folderCount: Int
-    private(set) var adding = false
-    private var gamesProblem: String?
-    var version = ""
-    var reading = false
+    @Published private(set) var folderCount: Int
+    @Published private(set) var adding = false
+    @Published private var gamesProblem: String?
+    @Published var version = ""
+    @Published var reading = false
     let installs = InstallModel()
-    private(set) var firmwareResult: String?
-    private(set) var controllerName: String?
+    @Published private(set) var firmwareResult: String?
+    @Published private(set) var controllerName: String?
     /// The menu picked on the last step, kept until Finish so the screen does not turn under setup.
-    var menuXmb: Bool?
+    @Published var menuXmb: Bool?
 
     init(library: LibraryModel) {
         self.library = library
@@ -141,7 +140,7 @@ struct SetupFlow: View {
         await installs.install(urls: [url])
         if let installed = installs.version { version = installed }
         firmwareResult = installs.rows.first?.result ?? installs.message
-        if let firmwareResult { AccessibilityNotification.Announcement(firmwareResult).post() }
+        if let firmwareResult { compatAccessibilityAnnouncement(firmwareResult) }
     }
 
     /// Step 6: the first controller with an extended gamepad, which on one controller is player 1's.
@@ -173,10 +172,10 @@ enum SetupStepPrimary: Equatable {
 struct SetupStepPage: View {
     let step: Int
     var controller = SettingsControllerContext()
-    let steps: SetupStepsModel
+    @ObservedObject var steps: SetupStepsModel
     let onAction: (SetupAction) -> Void
     let onBack: @MainActor () -> Bool
-    @State private var model = JitDeviceModel.shared
+    @StateObject private var model = JitDeviceModel.shared
     @State private var sheet: SetupSheet?
     @State private var pickingFolder = false
     @State private var showingPicker = false
@@ -220,7 +219,7 @@ struct SetupStepPage: View {
             .frame(maxWidth: 720)
             .padding(.top, sideBySide ? 8 : 12)
             .frame(maxWidth: .infinity)
-            .background(.bar)
+            .background(.regularMaterial)
         }
         .navigationTitle(Text("Step \(step) of \(SetupRules.stepCount)"))
         .navigationBarTitleDisplayMode(.inline)
@@ -228,7 +227,7 @@ struct SetupStepPage: View {
         // Setup runs before Settings can be opened, so this is the only way to a report.
         .toolbar {
             if DiagnosticsSession.shared.current != nil {
-                ToolbarItem(placement: .topBarTrailing) {
+                ToolbarItem(placement: .navigationBarTrailing) {
                     Button("Report") { sheet = .report }
                         .controllerAccessibilityActionTarget(id: "setup.report", label: String(localized: "Report")) { sheet = .report }
                 }
@@ -260,7 +259,7 @@ struct SetupStepPage: View {
             SettingsStore.shared.setupStep = step
             if step == 2 || step == 3 { model.refresh() }
         }
-        .onChange(of: scenePhase) { _, phase in
+        .compatOnChange(of: scenePhase) { _, phase in
             // Step 3 reads a StikDebug hand-off coming back, as the pane does.
             if step == 3, phase == .active {
                 model.sceneBecameActive()
@@ -275,7 +274,7 @@ struct SetupStepPage: View {
             ProgressView(value: Double(step), total: Double(SetupRules.stepCount))
             Image(systemName: Self.symbol(step))
                 .font(.system(size: sideBySide ? 32 : 44))
-                .foregroundStyle(.tint)
+                .foregroundStyle(Color.accentColor)
                 .padding(.top, sideBySide ? 4 : 20)
                 .accessibilityHidden(true)
             Text(Self.title(step))
@@ -359,7 +358,7 @@ struct SetupStepPage: View {
         .onReceive(NotificationCenter.default.publisher(for: .GCControllerDidConnect)) { note in
             steps.refreshController()
             if let controller = note.object as? GCController, controller.extendedGamepad != nil {
-                AccessibilityNotification.Announcement("\(SetupStepsModel.name(controller)) connected.").post()
+                compatAccessibilityAnnouncement("\(SetupStepsModel.name(controller)) connected.")
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: .GCControllerDidDisconnect)) { _ in steps.refreshController() }
@@ -388,14 +387,14 @@ struct SetupStepPage: View {
                     .clipShape(RoundedRectangle(cornerRadius: 10))
                 HStack(spacing: 6) {
                     Image(systemName: selected ? "checkmark.circle.fill" : "circle")
-                        .foregroundStyle(selected ? AnyShapeStyle(.tint) : AnyShapeStyle(OverlayTheme.textSecondary))
+                        .foregroundStyle(selected ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(OverlayTheme.textSecondary))
                     Text(title).font(.headline).foregroundStyle(OverlayTheme.textPrimary)
                 }
             }
             .padding(10)
             .frame(maxWidth: .infinity)
             .background(.white.opacity(selected ? 0.10 : 0.04), in: shape)
-            .overlay(shape.strokeBorder(selected ? AnyShapeStyle(.tint) : AnyShapeStyle(.white.opacity(0.12)), lineWidth: selected ? 2 : 1))
+            .overlay(shape.strokeBorder(selected ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(.white.opacity(0.12)), lineWidth: selected ? 2 : 1))
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(selected ? .isSelected : [])
@@ -407,9 +406,9 @@ struct SetupStepPage: View {
         let hues: [Double] = [0.58, 0.02, 0.33, 0.12, 0.75, 0.48]
         return ZStack {
             Color(red: 0.11, green: 0.12, blue: 0.15)
-            Grid(horizontalSpacing: 6, verticalSpacing: 6) {
+            CompatGrid(horizontalSpacing: 6, verticalSpacing: 6) {
                 ForEach(0..<2) { row in
-                    GridRow {
+                    CompatGridRow {
                         ForEach(0..<3) { column in
                             let hue = hues[row * 3 + column]
                             RoundedRectangle(cornerRadius: 4)

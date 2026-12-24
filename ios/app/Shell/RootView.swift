@@ -3,7 +3,6 @@
 
 import SwiftUI
 import UIKit
-import Observation
 import GameController
 
 private struct MenuTabIsActiveEnvironmentKey: EnvironmentKey {
@@ -64,7 +63,7 @@ extension EnvironmentValues {
 }
 
 private struct RootControllerAlertCommandListener: View {
-    let controllerInput: MenuControllerInputRouter
+    @ObservedObject var controllerInput: MenuControllerInputRouter
     let onCommand: (MenuControllerCommand) -> Void
 
     var body: some View {
@@ -72,7 +71,7 @@ private struct RootControllerAlertCommandListener: View {
             .frame(width: 0, height: 0)
             .allowsHitTesting(false)
             .accessibilityHidden(true)
-            .onChange(of: controllerInput.latestEvent) { _, event in
+            .compatOnChange(of: controllerInput.latestEvent) { _, event in
                 guard let event,
                       event.captureOwner
                         == MenuControllerNavigationCaptureOwner.rootAlert else {
@@ -159,8 +158,7 @@ private enum RootControllerAlertKind: Equatable {
 /// A question any screen can ask through RootView's prompt window. SwiftUI's own
 /// `.confirmationDialog` is a UIAlertController, which a controller cannot reach.
 @MainActor
-@Observable
-final class ControllerPrompt {
+final class ControllerPrompt: ObservableObject {
     struct Action {
         let title: String
         var isDestructive = false
@@ -176,7 +174,7 @@ final class ControllerPrompt {
     }
 
     static let shared = ControllerPrompt()
-    private(set) var request: Request?
+    @Published private(set) var request: Request?
 
     func ask(_ title: String, message: String, actions: [Action]) {
         // A question already up is cancelled first, so its owner's binding is cleared and can ask again.
@@ -207,7 +205,7 @@ extension View {
         message: String = "",
         actions: [ControllerPrompt.Action]
     ) -> some View {
-        onChange(of: isPresented.wrappedValue, initial: true) { _, presented in
+        compatOnChange(of: isPresented.wrappedValue, initial: true) { _, presented in
             guard presented else { return }
             ControllerPrompt.shared.ask(title, message: message, actions: actions.map { action in
                 var action = action
@@ -310,7 +308,7 @@ struct ControllerButtonGlyph: View {
 
 // The controller macros' help strip, which GameScreenView shows.
 struct GameplayControllerShortcutHelpOverlay: View {
-    let settings: SettingsStore
+    @ObservedObject var settings: SettingsStore
     let controllerInput: MenuControllerInputRouter?
     /// Clear glass reads as part of the game; under the pause card it needs the card's frost.
     var overPauseMenu = false
@@ -449,16 +447,16 @@ struct GameplayControllerShortcutHelpOverlay: View {
 }
 
 struct RootView: View {
-    @State private var appState = AppState.shared
-    @State private var settings = SettingsStore.shared
-    @State private var frameRates = UIFrameRateSettings.shared
-    @State private var gameCoverThemePreview = GameCoverThemePreviewStore.shared
+    @StateObject private var appState = AppState.shared
+    @StateObject private var settings = SettingsStore.shared
+    @StateObject private var frameRates = UIFrameRateSettings.shared
+    @StateObject private var gameCoverThemePreview = GameCoverThemePreviewStore.shared
     // XMB mode brings itself up from black, as the console does, in place of the intro. Setup's cover would hide it.
     @State private var showBootSplash = BootSplashView.plays && !AppState.shared.automaticGameStartupPending && !SettingsStore.shared.xmbMode
         && SettingsStore.shared.setupFinished && !SetupRules.steps.contains(SettingsStore.shared.setupStep)
     @State private var rootControllerAlertSelection = 0
     // Set by the initialiser, so a caller can hand in the router.
-    @State private var menuControllerInput: MenuControllerInputRouter
+    @StateObject private var menuControllerInput: MenuControllerInputRouter
     @State private var bootSplashInputReleaseTask: Task<Void, Never>?
     @State private var presentedGameplayHelpSessionID: UUID?
     // Theme/background renderer changes are allowed to rebuild MenuTabView,
@@ -471,19 +469,19 @@ struct RootView: View {
     // The background layer observes renderer state directly. Keeping only the
     // host reference here prevents snapshot/visibility publications from
     // invalidating the complete menu hierarchy.
-    @State private var backgroundHost = PersistentMenuBackgroundHost()
+    @StateObject private var backgroundHost = PersistentMenuBackgroundHost()
     // Handed in by the app root or made here; the router too, so its controller focus is observable outside.
-    @State private var library: LibraryModel
+    @StateObject private var library: LibraryModel
     // The XMB's state lives here so its focus survives the library's grid and a game.
-    @State private var xmbHost: XmbHost
+    @StateObject private var xmbHost: XmbHost
     // The real shape from the first frame, so a landscape iPad never mounts the library for a frame before the XMB.
     @State private var menuLandscape = UIApplication.shared.appWindowScene
         .map { $0.coordinateSpace.bounds.width > $0.coordinateSpace.bounds.height } ?? false
 
     @MainActor init(library: LibraryModel? = nil, controllerInput: MenuControllerInputRouter? = nil) {
-        _library = State(initialValue: library ?? LibraryModel())
-        _menuControllerInput = State(initialValue: controllerInput ?? MenuControllerInputRouter())
-        _xmbHost = State(initialValue: XmbHost(library: _library.wrappedValue, controllerInput: _menuControllerInput.wrappedValue))
+        _library = StateObject(wrappedValue: library ?? LibraryModel())
+        _menuControllerInput = StateObject(wrappedValue: controllerInput ?? MenuControllerInputRouter())
+        _xmbHost = StateObject(wrappedValue: XmbHost(library: _library.wrappedValue, controllerInput: _menuControllerInput.wrappedValue))
     }
 
     // ARMSX2's theme gallery preview, not built in this app.
@@ -666,7 +664,7 @@ struct RootView: View {
             // Menu, context menus, and standard prompts stay consistent.
             .labelStyle(UIAccentIconLabelStyle())
             // The XMB holds the screen in landscape; the library's grid and a game turn freely.
-            .onChange(of: xmbHoldsLandscape, initial: true) { _, held in
+            .compatOnChange(of: xmbHoldsLandscape, initial: true) { _, held in
                 ARMSX3AppDelegate.landscapeOnly = held
             }
     }
@@ -711,7 +709,7 @@ struct RootView: View {
                             .allowsHitTesting(xmbShown)
                             .accessibilityHidden(!xmbShown)
                             // The library's background would keep drawing unseen under the XMB; MenuTabView turns it back on.
-                            .onChange(of: xmbShown, initial: true) { _, shown in
+                            .compatOnChange(of: xmbShown, initial: true) { _, shown in
                                 guard shown else { return }
                                 backgroundHost.setMenuBackgroundAvailable(false)
                                 backgroundHost.setPresentationVisible(false)
@@ -727,7 +725,7 @@ struct RootView: View {
                         )
                     }
                 }
-                    .onGeometryChange(for: Bool.self) { $0.size.width > $0.size.height } action: { menuLandscape = $0 }
+                    .compatOnGeometryChange(for: Bool.self) { $0.size.width > $0.size.height } action: { menuLandscape = $0 }
                     .opacity(menuScreenActive && !themeGalleryPreviewing ? 1 : 0)
                     .animation(
                         .easeOut(duration: 0.34),
@@ -779,7 +777,7 @@ struct RootView: View {
                 .zIndex(101)
                 // The library is mounted under the black from the moment XMB mode ends, so until the black has lifted
                 // a press only ends the intro, as at launch.
-                .onChange(of: XmbBootClock.shared.isShuttingDown) { _, leaving in
+                .compatOnChange(of: XmbBootClock.shared.isShuttingDown) { _, leaving in
                     if leaving {
                         menuControllerInput.setLaunchInputInterceptor { XmbBootClock.shared.introFinished() }
                     } else {
@@ -923,7 +921,7 @@ struct RootView: View {
             appState.startAutomaticGameIfNeeded()
         }
         #endif
-        .onChange(of: appState.automaticGameStartupPending) { _, pending in
+        .compatOnChange(of: appState.automaticGameStartupPending) { _, pending in
             // Update the destination before releasing the startup music gate;
             // controller-owned JIT prompts are not an emulation Quick Menu.
             menuControllerInput.setMenuActive(menuScreenActive)
@@ -933,24 +931,24 @@ struct RootView: View {
             MenuAudioPackManager.shared.setAutomaticGameStartupActive(pending)
             #endif
         }
-        .onChange(of: settings.hideIntroStatusBar) { _, hideStatusBar in
+        .compatOnChange(of: settings.hideIntroStatusBar) { _, hideStatusBar in
             guard showBootSplash else { return }
             appState.hideStatusBar = hideStatusBar
         }
-        .onChange(of: menuHidesStatusBar) { _, hideStatusBar in
+        .compatOnChange(of: menuHidesStatusBar) { _, hideStatusBar in
             guard !showBootSplash, menuScreenActive else { return }
             appState.hideStatusBar = hideStatusBar
         }
-        .onChange(of: menuScreenActive) { _, active in
+        .compatOnChange(of: menuScreenActive) { _, active in
             handleMenuScreenActiveChange(active)
         }
         // ARMSX2's UI audio packs, not built in this app.
         #if ARMSX3_PHASE10
-        .onChange(of: mainAudioInterfaceActive) { _, active in
+        .compatOnChange(of: mainAudioInterfaceActive) { _, active in
             MenuAudioPackManager.shared.setMainInterfaceActive(active)
         }
         #endif
-        .onChange(of: appState.gameplayLaunchTransition?.id) { previous, current in
+        .compatOnChange(of: appState.gameplayLaunchTransition?.id) { previous, current in
             if previous != nil, current == nil {
                 // ARMSX2's UI audio packs, not built in this app.
                 #if ARMSX3_PHASE10
@@ -962,7 +960,7 @@ struct RootView: View {
                 scheduleGameplayControllerHelpIfReady()
             }
         }
-        .onChange(of: appState.emulationSessionID) { _, _ in
+        .compatOnChange(of: appState.emulationSessionID) { _, _ in
             scheduleGameplayControllerHelpIfReady()
         }
         .onReceive(
@@ -1030,10 +1028,10 @@ struct RootView: View {
             settingsMenuNavigationPath = [.jitDevice]
         }
         // A prompt shown over a running game takes the pad once its menu opens.
-        .onChange(of: menuControllerInput.isMenuActive) { _, _ in
+        .compatOnChange(of: menuControllerInput.isMenuActive) { _, _ in
             if activeControllerAlertKind != nil { updateRootAlertNavigationCapture(isPresented: true) }
         }
-        .onChange(of: activeControllerAlertKind, initial: true) { previous, kind in
+        .compatOnChange(of: activeControllerAlertKind, initial: true) { previous, kind in
             rootControllerAlertSelection = 0
             updateRootAlertNavigationCapture(isPresented: kind != nil)
             guard let kind, kind != previous else { return }
@@ -1092,7 +1090,7 @@ struct RootView: View {
         Task { @MainActor in
             // Keep the status bar out of the splash fade, then apply the menu
             // preference once the intro has actually left the hierarchy.
-            try? await Task.sleep(for: .milliseconds(220))
+            try? await sleepCompat(for: .milliseconds(220))
             guard !Task.isCancelled,
                   !showBootSplash,
                   appState.currentScreen == .menu else { return }
@@ -1105,7 +1103,7 @@ struct RootView: View {
             // Keep consuming the press which dismissed the movie until UIKit
             // has completed the splash transition. Otherwise the same Cross
             // edge can reach the already-mounted game library underneath.
-            try? await Task.sleep(for: .milliseconds(400))
+            try? await sleepCompat(for: .milliseconds(400))
             guard !Task.isCancelled else { return }
             menuControllerInput.setLaunchInputInterceptor(nil)
             bootSplashInputReleaseTask = nil
@@ -1612,7 +1610,7 @@ struct FluidGameplayLaunchCard: View {
 }
 
 private struct MenuTabControllerCommandListener: View {
-    let controllerInput: MenuControllerInputRouter
+    @ObservedObject var controllerInput: MenuControllerInputRouter
     let onEvent: (MenuControllerInputEvent) -> Void
 
     var body: some View {
@@ -1620,7 +1618,7 @@ private struct MenuTabControllerCommandListener: View {
             .frame(width: 0, height: 0)
             .allowsHitTesting(false)
             .accessibilityHidden(true)
-            .onChange(of: controllerInput.latestEvent) { _, event in
+            .compatOnChange(of: controllerInput.latestEvent) { _, event in
                 guard let event else { return }
                 onEvent(event)
             }
@@ -1628,9 +1626,8 @@ private struct MenuTabControllerCommandListener: View {
 }
 
 @MainActor
-@Observable
-private final class MenuControllerTabFocusState {
-    var focusedIndex = 0
+private final class MenuControllerTabFocusState: ObservableObject {
+    @Published var focusedIndex = 0
 
     init(focusedIndex: Int = 0) {
         self.focusedIndex = focusedIndex
@@ -1646,7 +1643,7 @@ private struct MenuBottomTabBarLayout {
 }
 
 struct MenuTabView: View {
-    @State private var settings = SettingsStore.shared
+    @StateObject private var settings = SettingsStore.shared
     @Binding var selectedTab: Int
     @Binding var settingsNavigationPath: MenuSettingsNavigationPath
     @State private var titleMorphSelection = 0
@@ -1657,7 +1654,7 @@ struct MenuTabView: View {
     @State private var controllerTabEntryTask: Task<Void, Never>?
     @State private var gameRenamePresented = false
     @State private var libraryMenuOpen = false
-    @State private var controllerTabFocusState: MenuControllerTabFocusState
+    @StateObject private var controllerTabFocusState: MenuControllerTabFocusState
     @State private var menuViewportSize = CGSize.zero
     @AppStorage("ARMSX2iOSPortraitBottomNavigationTabBarHeight")
     private var portraitBottomNavigationTabBarHeight = 84.0
@@ -1679,9 +1676,9 @@ struct MenuTabView: View {
     private var portraitBottomNavigationTabBarShowsLabels = 1
     @AppStorage("ARMSX2iOSLandscapeBottomNavigationTabBarShowsLabels")
     private var landscapeBottomNavigationTabBarShowsLabels = 1
-    let backgroundHost: PersistentMenuBackgroundHost
-    let controllerInput: MenuControllerInputRouter
-    let library: LibraryModel
+    @ObservedObject var backgroundHost: PersistentMenuBackgroundHost
+    @ObservedObject var controllerInput: MenuControllerInputRouter
+    @ObservedObject var library: LibraryModel
     @Namespace private var largeTitleNamespace
     @Environment(\.layoutDirection) private var layoutDirection
     @Environment(\.verticalSizeClass) private var verticalSizeClass
@@ -1699,8 +1696,7 @@ struct MenuTabView: View {
         self._selectedTab = selectedTab
         self._settingsNavigationPath = settingsNavigationPath
         self._titleMorphSelection = State(initialValue: selectedTab.wrappedValue)
-        self._controllerTabFocusState = State(
-            initialValue: MenuControllerTabFocusState(
+        self._controllerTabFocusState = StateObject(wrappedValue: MenuControllerTabFocusState(
                 focusedIndex: selectedTab.wrappedValue
             )
         )
@@ -1858,7 +1854,7 @@ struct MenuTabView: View {
             scheduleControllerContentEntry(for: tab)
         }
         menuLargeTitleMorphResetTask = Task { @MainActor in
-            try? await Task.sleep(for: .milliseconds(280))
+            try? await sleepCompat(for: .milliseconds(280))
             guard !Task.isCancelled else { return }
             menuLargeTitleMorphActive = false
             menuLargeTitleMorphResetTask = nil
@@ -1965,11 +1961,7 @@ struct MenuTabView: View {
                     menuLargeTitleMorphActive
                 )
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .contentMargins(
-                    .bottom,
-                    tabContentBottomMargin,
-                    for: .scrollContent
-                )
+                .compatContentMargins(.bottom, tabContentBottomMargin)
                 .environment(\.menuTabBarContentMargin, settingsTabBarContentMargin)
                 .safeAreaInset(edge: .bottom, spacing: tabBarContentSpacing) {
                     ControllerFocusedMenuTabBar(
@@ -2016,7 +2008,7 @@ struct MenuTabView: View {
                     .onAppear {
                         menuViewportSize = proxy.size
                     }
-                    .onChange(of: proxy.size) { _, size in
+                    .compatOnChange(of: proxy.size) { _, size in
                         guard menuViewportSize != size else { return }
                         menuViewportSize = size
                     }
@@ -2048,13 +2040,13 @@ struct MenuTabView: View {
             backgroundHost.reactivateForMenu(isAvailable: settings.hasCustomBackground)
             backgroundHost.setPresentationVisible(selectedTabShowsBackground)
         }
-        .onChange(of: settings.hasCustomBackground) { _, hasBackground in
+        .compatOnChange(of: settings.hasCustomBackground) { _, hasBackground in
             backgroundHost.setMenuBackgroundAvailable(hasBackground)
         }
-        .onChange(of: settings.dynamicBackgroundsEnabled) { _, _ in
+        .compatOnChange(of: settings.dynamicBackgroundsEnabled) { _, _ in
             backgroundHost.setMenuBackgroundAvailable(settings.hasCustomBackground)
         }
-        .onChange(of: selectedTabShowsBackground) { _, showsBackground in
+        .compatOnChange(of: selectedTabShowsBackground) { _, showsBackground in
             backgroundHost.setPresentationVisible(showsBackground)
         }
         .onDisappear {
@@ -2225,7 +2217,7 @@ private struct ControllerTabBarOrbOverlay: View {
     let segmentInset: CGFloat
     let permitsSegmentFallback: Bool
     let selection: Int
-    let controllerInput: MenuControllerInputRouter
+    @ObservedObject var controllerInput: MenuControllerInputRouter
     var body: some View {
         GeometryReader { proxy in
             if controllerInput.hasConnectedController,
@@ -2250,14 +2242,14 @@ private struct ControllerTabBarOrbOverlay: View {
                                 selectedIndex: selection
                             )
                         }
-                        .onChange(of: windowFrame) { _, next in
+                        .compatOnChange(of: windowFrame) { _, next in
                             controllerInput.updateTabBarOrbFocusFrame(
                                 next,
                                 focusedIndex: focusedIndex,
                                 selectedIndex: selection
                             )
                         }
-                        .onChange(of: selection) { _, next in
+                        .compatOnChange(of: selection) { _, next in
                             controllerInput.updateTabBarOrbFocusFrame(
                                 windowFrame,
                                 focusedIndex: focusedIndex,
@@ -2317,8 +2309,8 @@ private struct ControllerTabBarOrbOverlay: View {
 /// retained Games/BIOS/Settings hierarchy behind it.
 private struct ControllerFocusedMenuTabBar: View {
     @Binding var selection: Int
-    let focusState: MenuControllerTabFocusState
-    let controllerInput: MenuControllerInputRouter
+    @ObservedObject var focusState: MenuControllerTabFocusState
+    @ObservedObject var controllerInput: MenuControllerInputRouter
     let layout: MenuBottomTabBarLayout
     let titles: [String]
     let onReselect: (Int) -> Void
@@ -2490,7 +2482,7 @@ private struct LegacyGlassMenuTabBar: View {
                     }
                 }
                 .buttonStyle(LegacyGlassTabButtonStyle())
-                .focusEffectDisabled()
+                .compatFocusEffectDisabled()
                 .accessibilityLabel(
                     titles.indices.contains(index) ? titles[index] : ""
                 )
@@ -4136,7 +4128,7 @@ private struct SafeAreaProtectedMenuTabContent<Content: View>: View {
                 .padding(.leading, layoutDirection == .rightToLeft ? insets.right : insets.left)
                 .padding(.trailing, layoutDirection == .rightToLeft ? insets.left : insets.right)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .onChange(of: geometry.size) { _, _ in
+                .compatOnChange(of: geometry.size) { _, _ in
                     safeAreaInsets = KeyWindowSafeArea.horizontalInsets()
                 }
         }

@@ -4,8 +4,8 @@
 import SwiftUI
 
 struct XmbBackground: View {
-    let host: XmbHost
-    let boot: XmbBootClock
+    @ObservedObject var host: XmbHost
+    @ObservedObject var boot: XmbBootClock
     var paused = false
 
     /// The focused game's PIC1 once the focus has rested on it.
@@ -60,13 +60,13 @@ struct XmbBackground: View {
             released = true
         }
         // Back as the game screen starts to slide away, or, for a game the XMB did not open, once it has gone.
-        .onChange(of: host.playing == nil) { _, gone in if gone { released = false } }
-        .onChange(of: XmbInGame.shared.screenUp) { _, up in if !up { released = false } }
+        .compatOnChange(of: host.playing == nil) { _, gone in if gone { released = false } }
+        .compatOnChange(of: XmbInGame.shared.screenUp) { _, up in if !up { released = false } }
         .task(id: rootBackdrop) {
             settled = nil
             guard let path = rootBackdrop else { return }
             // A game's PIC1 comes in only once the focus rests on it, so scrolling past games does not flash them.
-            try? await Task.sleep(for: .seconds(XmbTiming.backdropDelay))
+            try? await sleepCompat(for: .seconds(XmbTiming.backdropDelay))
             guard !Task.isCancelled else { return }
             settled = path
         }

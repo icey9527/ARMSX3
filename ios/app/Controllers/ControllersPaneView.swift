@@ -10,50 +10,50 @@ import UIKit
 
 enum MicState { case allowed, notAsked, off }
 
-@MainActor @Observable final class ControllersModel {
+@MainActor final class ControllersModel: ObservableObject {
     let serial: String?
     let scope: SettingsScope
     // Players 1-4's mappings as the core last answered, updated here as each change is written.
-    var mappings = Array(repeating: PlayerMapping(), count: PlayerSlots.count)
+    @Published var mappings = Array(repeating: PlayerMapping(), count: PlayerSlots.count)
     // Players 1-4's motion buttons, saved by the app since the core's file has no keys for them.
-    var motions = Array(repeating: [String: String](), count: PlayerSlots.count)
+    @Published var motions = Array(repeating: [String: String](), count: PlayerSlots.count)
     // Whether the dump came from the title's own file.
-    var perGame = false
+    @Published var perGame = false
     // Nil until answered; the Settings pane (scope .allGames) never asks.
-    private(set) var scopeAnswer: SettingsScope?
+    @Published private(set) var scopeAnswer: SettingsScope?
     enum Question { case scope }
-    var alert: Question?
-    @ObservationIgnored private var pending: (next: PlayerMapping, player: Int, op: String, motions: [String: String]?)?
+    @Published var alert: Question?
+    private var pending: (next: PlayerMapping, player: Int, op: String, motions: [String: String]?)?
     // The player whose page is open, or was open last.
-    var player = 0
-    var showsPlayer = false
+    @Published var player = 0
+    @Published var showsPlayer = false
     // The PS3 button whose row is capturing a press, or nil.
-    private(set) var capturing: String?
-    private(set) var controllerConnected: Bool
+    @Published private(set) var capturing: String?
+    @Published private(set) var controllerConnected: Bool
     // So the rumble help mentions the G8+ only while one is connected.
-    private(set) var gameSirConnected = GameSirG8MFiRumble.anyControllerConnected
-    private(set) var held = Array(repeating: false, count: PlayerSlots.count)
+    @Published private(set) var gameSirConnected = GameSirG8MFiRumble.anyControllerConnected
+    @Published private(set) var held = Array(repeating: false, count: PlayerSlots.count)
     // The pad's own name per slot (GCController's vendor name, else its category), "" when free.
-    private(set) var heldNames = Array(repeating: "", count: PlayerSlots.count)
+    @Published private(set) var heldNames = Array(repeating: "", count: PlayerSlots.count)
     // The slot the keyboard holds as a player's pad, nil when it holds none.
-    private(set) var keyboardHeld: Int?
+    @Published private(set) var keyboardHeld: Int?
     // So a caller can wait for the last change's writes (the smoke scene does).
-    @ObservationIgnored private(set) var writing: Task<Void, Never>?
-    @ObservationIgnored private(set) var lastSets = 0
-    @ObservationIgnored private let readsController: @MainActor () -> Bool
-    @ObservationIgnored private var timeout: Task<Void, Never>?
+    private(set) var writing: Task<Void, Never>?
+    private(set) var lastSets = 0
+    private let readsController: @MainActor () -> Bool
+    private var timeout: Task<Void, Never>?
     // iOS ends the app when the player changes the permission in Settings, so a read at appear is current.
-    private(set) var mic: MicState
-    @ObservationIgnored private let micState: @MainActor () -> MicState
-    private(set) var camera: MicState
-    @ObservationIgnored private let cameraState: @MainActor () -> MicState
-    private(set) var cameraBack = false
+    @Published private(set) var mic: MicState
+    private let micState: @MainActor () -> MicState
+    @Published private(set) var camera: MicState
+    private let cameraState: @MainActor () -> MicState
+    @Published private(set) var cameraBack = false
     // The device each player presents in this title (DeviceTables' ordinal).
-    private(set) var devices = Array(repeating: 0, count: PlayerSlots.count)
-    var choosingDevice: Int?
-    var arcadeOpen = false
-    var arcadeShown = false
-    private(set) var gameSettings: [String: String] = [:]
+    @Published private(set) var devices = Array(repeating: 0, count: PlayerSlots.count)
+    @Published var choosingDevice: Int?
+    @Published var arcadeOpen = false
+    @Published var arcadeShown = false
+    @Published private(set) var gameSettings: [String: String] = [:]
     static let mousePath = "Input/Output@@Mouse"
 
     init(serial: String? = nil, scope: SettingsScope = .allGames,
@@ -282,7 +282,7 @@ enum MicState { case allowed, notAsked, off }
         capturing = key
         timeout?.cancel()
         timeout = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(10))
+            try? await sleepCompat(for: .seconds(10))
             guard !Task.isCancelled, self?.capturing == key else { return }
             router?.cancelButtonCapture()
             self?.captured(nil, for: key)
@@ -442,7 +442,7 @@ struct ControllersSheetRequest: Identifiable {
 
 // Declared first so its reset alert is the file's first alert; the scope and reset alerts live on the view on screen.
 private struct ControllersPlayerPage: View {
-    let model: ControllersModel
+    @ObservedObject var model: ControllersModel
     let controller: SettingsControllerContext
     let router: MenuControllerInputRouter?
     @State private var confirmingReset = false
@@ -634,10 +634,10 @@ private struct ControllersPlayerPage: View {
         })
     }
 
-    private func stepRow(_ id: String, _ label: LocalizedStringResource, _ image: String,
+    private func stepRow(_ id: String, _ label: String, _ image: String,
                          _ field: WritableKeyPath<PlayerMapping, Int>, step: Int, percent: Bool) -> some View {
         let value = model.mappings[model.player][keyPath: field]
-        return LiveStepRow(navigationID: "settings.controllers." + id, label: label, systemImage: image,
+        return LiveStepRow(navigationID: "settings.controllers." + id, label: String(localized: "\(label)"), systemImage: image,
                            value: percent ? "\(value)%" : "\(value)",
                            down: { model.step(field, by: -step) }, up: { model.step(field, by: step) })
     }
@@ -693,7 +693,7 @@ struct ControllersRumbleRows: View {
 struct ControllersPaneView: View {
     @Binding var path: [SettingsPane]
     var controller = SettingsControllerContext()
-    @State private var model: ControllersModel
+    @StateObject private var model: ControllersModel
     // Use All-Games Mapping deletes the title's own mapping, so it asks first.
     @State private var confirmingFollow = false
     @State private var layoutEditor: PadEditor?
@@ -707,7 +707,7 @@ struct ControllersPaneView: View {
          model: ControllersModel? = nil) {
         _path = path
         self.controller = controller
-        _model = State(initialValue: model ?? ControllersModel())
+        _model = StateObject(wrappedValue: model ?? ControllersModel())
     }
 
     // The buttons first, then the eight stick directions (the core's order puts those first).
@@ -879,7 +879,7 @@ struct ControllersPaneView: View {
         .minimumScaleFactor(0.5)
         .navigationTitle(SettingsPane.controllers.title)
         .navigationBarTitleDisplayMode(.inline)
-        .navigationDestination(isPresented: Binding(get: { model.showsPlayer }, set: { model.showsPlayer = $0 })) {
+        .compatNavigationDestination(isPresented: Binding(get: { model.showsPlayer }, set: { model.showsPlayer = $0 })) {
             ControllersPlayerPage(model: model, controller: controller, router: router)
         }
         .fullScreenCover(item: $layoutEditor) { editor in

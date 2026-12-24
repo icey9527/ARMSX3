@@ -9,8 +9,18 @@ final class ARMSX3AppDelegate: NSObject, UIApplicationDelegate {
             guard landscapeOnly != oldValue else { return }
             for case let scene as UIWindowScene in UIApplication.shared.connectedScenes {
                 for window in scene.windows { window.rootViewController?.setNeedsUpdateOfSupportedInterfaceOrientations() }
-                if landscapeOnly { scene.requestGeometryUpdate(.iOS(interfaceOrientations: .landscape)) }
+                if landscapeOnly, #available(iOS 16.0, *) { scene.requestGeometryUpdate(.iOS(interfaceOrientations: .landscape)) }
             }
+        }
+    }
+
+    // iOS 15.2 没有 Scene.backgroundTask，后台 URLSession 事件从这里接。
+    func application(_ application: UIApplication,
+                     handleEventsForBackgroundURLSession identifier: String,
+                     completionHandler: @escaping () -> Void) {
+        Task { @MainActor in
+            await UpdateStore.finishBackgroundEvents()
+            completionHandler()
         }
     }
 

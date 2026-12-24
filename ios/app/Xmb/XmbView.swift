@@ -12,7 +12,7 @@ extension Animation {
 
 struct XmbView: View {
     let state: XmbState
-    let firmware: XmbFirmware
+    @ObservedObject var firmware: XmbFirmware
     /// The player's RPCN avatar, shown beside the clock.
     var avatar: UIImage?
     /// What Circle does with nothing open, for a hint when the focused item has no options; nil for no hint.
@@ -102,14 +102,14 @@ struct XmbView: View {
                 .accessibilityAction(named: Text("Previous Category")) { say(.column(state.column - 1)) }
                 .accessibilityAction(named: Text("Back")) { say(.back) }
                 .accessibilityAction(named: Text("Options")) { say(.options) }
-                .onChange(of: [state.current?.title ?? "", accessibilityPlace, state.dialog?.message ?? ""]) { old, new in
+                .compatOnChange(of: [state.current?.title ?? "", accessibilityPlace, state.dialog?.message ?? ""]) { old, new in
                     // A question or a result that just came up is read at once, as a notice is.
                     if !new[2].isEmpty, new[2] != old[2] {
-                        AccessibilityNotification.Announcement(new[1]).post()
+                        compatAccessibilityAnnouncement(new[1])
                     } else if Date.now < sayUntil {
                         sayUntil = .distantPast
                         let words = new[0] == old[0] ? [new[1]] : [new[0], new[1]]
-                        AccessibilityNotification.Announcement(words.filter { !$0.isEmpty }.joined(separator: ", ")).post()
+                        compatAccessibilityAnnouncement(words.filter { !$0.isEmpty }.joined(separator: ", "))
                     }
                 }
             }
@@ -186,7 +186,7 @@ struct XmbView: View {
                     touch = TouchTrack(start: value.startLocation)
                     let start = value.startLocation
                     Task { @MainActor in
-                        try? await Task.sleep(for: .milliseconds(400))
+                        try? await sleepCompat(for: .milliseconds(400))
                         // A touch held on the corner ends as the corner's tap, not as the row behind it.
                         guard var track = touch, track.start == start, track.axis == nil, !track.longPressed, !m.inCorner(start)
                         else { return }
@@ -334,7 +334,7 @@ struct XmbHintChip: View {
     /// Circle in red, else Triangle in green.
     let circle: Bool
     let label: String
-    let firmware: XmbFirmware
+    @ObservedObject var firmware: XmbFirmware
     let m: XmbMetrics
     let tap: () -> Void
 
@@ -367,7 +367,7 @@ struct XmbHintChip: View {
 /// each, as Android draws it: no item is animated on its own.
 private struct XmbStage: View, Animatable {
     let state: XmbState
-    let firmware: XmbFirmware
+    @ObservedObject var firmware: XmbFirmware
     let m: XmbMetrics
     var colAnim: Double
     var focusAnim: Double
@@ -493,7 +493,7 @@ private struct XmbSubList: View, Animatable {
     static let notDefaultRed = Color(red: 1, green: 0x8A / 255, blue: 0x80 / 255)
 
     let items: [XmbNode]
-    let firmware: XmbFirmware
+    @ObservedObject var firmware: XmbFirmware
     let m: XmbMetrics
     var focusAnim: Double
     /// 1 while a choice panel is open: only the focused row keeps its name.
@@ -589,7 +589,7 @@ private struct XmbSidePanel: View, Animatable {
     let panel: XmbState.Panel
     /// A colour beside each choice, as Theme Settings' Color shows its colours.
     let swatches: [SIMD3<Float>]?
-    let firmware: XmbFirmware
+    @ObservedObject var firmware: XmbFirmware
     let m: XmbMetrics
     var focusAnim: Double
 
@@ -666,7 +666,7 @@ private struct XmbSidePanel: View, Animatable {
 
 private struct XmbDialogView: View {
     let dialog: XmbDialog
-    let firmware: XmbFirmware
+    @ObservedObject var firmware: XmbFirmware
     let m: XmbMetrics
     let act: (XmbAction) -> Void
 
@@ -739,14 +739,14 @@ private struct XmbDialogView: View {
 }
 
 private struct XmbClock: View {
-    let firmware: XmbFirmware
+    @ObservedObject var firmware: XmbFirmware
     let m: XmbMetrics
     let avatar: UIImage?
     @State private var battery: (level: Double, charging: Bool)?
 
     var body: some View {
         let left = min(887 * m.u, m.width - 300 * m.u)
-        let shape = UnevenRoundedRectangle(topLeadingRadius: 4 * m.u, bottomLeadingRadius: 4 * m.u)
+        let shape = RoundedRectangle(cornerRadius: 4 * m.u)
         TimelineView(.periodic(from: .now, by: XmbTiming.clock)) { context in
             HStack(spacing: 16 * m.u) {
                 if let avatar {
@@ -783,7 +783,7 @@ private struct XmbClock: View {
         .task {
             while !Task.isCancelled {
                 battery = Self.battery()
-                try? await Task.sleep(for: .seconds(XmbTiming.battery))
+                try? await sleepCompat(for: .seconds(XmbTiming.battery))
             }
         }
     }
@@ -844,7 +844,7 @@ private struct XmbBatteryGlyph: View {
 /// A column item's icon: a game's moving ICON1 while the focus rests on it, otherwise the icon it has.
 private struct XmbGameIcon: View {
     let node: XmbNode
-    let firmware: XmbFirmware
+    @ObservedObject var firmware: XmbFirmware
     let solid: Double
 
     var body: some View {
@@ -858,7 +858,7 @@ private struct XmbGameIcon: View {
 
 struct XmbIconView: View {
     let icon: XmbIcon
-    let firmware: XmbFirmware
+    @ObservedObject var firmware: XmbFirmware
     /// 1 on the focus: the firmware's icons are translucent, and the focused one is drawn a second time on top.
     var solid: Double = 0
 

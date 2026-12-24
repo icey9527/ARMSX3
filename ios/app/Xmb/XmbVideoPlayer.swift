@@ -9,38 +9,38 @@ import UIKit
 /// next video in its folder; Square changes the Screen Mode; Triangle opens the options; Circle stops, and the video
 /// starts where it was left next time. The title and the time bar show on any press and go after three seconds of
 /// playing.
-@MainActor @Observable final class XmbVideoPlayback {
+@MainActor final class XmbVideoPlayback: ObservableObject {
     static let shared = XmbVideoPlayback()
 
-    private(set) var list: [XmbVideos.Entry] = []
-    private(set) var index = 0
-    private(set) var isOpen = false
-    private(set) var playing = false
-    private(set) var positionMs = 0
-    private(set) var durationMs = 0
-    private(set) var videoSize = CGSize(width: 16, height: 9)
+    @Published private(set) var list: [XmbVideos.Entry] = []
+    @Published private(set) var index = 0
+    @Published private(set) var isOpen = false
+    @Published private(set) var playing = false
+    @Published private(set) var positionMs = 0
+    @Published private(set) var durationMs = 0
+    @Published private(set) var videoSize = CGSize(width: 16, height: 9)
     /// AVFoundation cannot play this one.
-    private(set) var unsupported = false
+    @Published private(set) var unsupported = false
     /// Said in the middle for a moment.
-    private(set) var message: String?
-    private(set) var screenMode = 1
-    private(set) var aspectMode = 0
-    private(set) var optionsOpen = false
+    @Published private(set) var message: String?
+    @Published private(set) var screenMode = 1
+    @Published private(set) var aspectMode = 0
+    @Published private(set) var optionsOpen = false
     /// 0 Screen Mode, 1 Aspect Ratio.
-    private(set) var optionsFocus = 0
-    private(set) var shownAt = Date()
-    private(set) var now = Date()
+    @Published private(set) var optionsFocus = 0
+    @Published private(set) var shownAt = Date()
+    @Published private(set) var now = Date()
 
-    @ObservationIgnored let player = AVPlayer()
-    @ObservationIgnored private var first = false
-    @ObservationIgnored private var prepared = false
-    @ObservationIgnored private var ended = false
-    @ObservationIgnored private var watchers: [NSKeyValueObservation] = []
-    @ObservationIgnored private var endWatcher: NSObjectProtocol?
-    @ObservationIgnored private var timeWatcher: Any?
-    @ObservationIgnored private var pauseWatcher: NSKeyValueObservation?
-    @ObservationIgnored private var clock: Task<Void, Never>?
-    @ObservationIgnored private var messageClear: Task<Void, Never>?
+    let player = AVPlayer()
+    private var first = false
+    private var prepared = false
+    private var ended = false
+    private var watchers: [NSKeyValueObservation] = []
+    private var endWatcher: NSObjectProtocol?
+    private var timeWatcher: Any?
+    private var pauseWatcher: NSKeyValueObservation?
+    private var clock: Task<Void, Never>?
+    private var messageClear: Task<Void, Never>?
 
     private var firmware: XmbFirmware { XmbFirmware.shared }
     private var store: XmbVideos { XmbVideos.shared }
@@ -103,7 +103,7 @@ import UIKit
         clock = Task { [weak self] in
             while !Task.isCancelled {
                 self?.now = Date()
-                try? await Task.sleep(for: .milliseconds(250))
+                try? await sleepCompat(for: .milliseconds(250))
             }
         }
         load()
@@ -303,7 +303,7 @@ import UIKit
         message = text
         messageClear?.cancel()
         messageClear = Task { [weak self] in
-            try? await Task.sleep(for: .milliseconds(2500))
+            try? await sleepCompat(for: .milliseconds(2500))
             guard !Task.isCancelled else { return }
             self?.message = nil
         }
@@ -344,7 +344,7 @@ import UIKit
 
 /// The player on black with its title, time bar and options, drawn while `XmbVideoPlayback.shared` is open.
 struct XmbVideoPlayerView: View {
-    let firmware: XmbFirmware
+    @ObservedObject var firmware: XmbFirmware
     @Environment(\.displayScale) private var displayScale
     @Environment(\.scenePhase) private var scenePhase
 
@@ -392,7 +392,7 @@ struct XmbVideoPlayerView: View {
                 .animation(.easeInOut(duration: 0.2), value: playback.optionsOpen)
             }
             .ignoresSafeArea()
-            .onChange(of: scenePhase) { _, phase in
+            .compatOnChange(of: scenePhase) { _, phase in
                 if phase != .active { playback.appLeft() }
             }
             .accessibilityElement(children: .contain)

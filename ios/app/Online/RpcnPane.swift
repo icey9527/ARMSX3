@@ -6,7 +6,7 @@ import SwiftUI
 struct RpcnPane: View {
     var controller = SettingsControllerContext()
     let onBack: @MainActor () -> Bool
-    @State private var model = RpcnModel.shared
+    @StateObject private var model = RpcnModel.shared
     @State private var password = ""
     @FocusState private var focus: RpcnFormField?
 
@@ -70,7 +70,7 @@ struct RpcnPane: View {
                           actions: [ControllerPrompt.Action(title: String(localized: "Delete Trophies"), isDestructive: true,
                                                             run: { Task { await model.deleteTrophies() } }),
                                     .cancel])
-        .navigationDestination(item: $model.form) { form in
+        .compatNavigationDestination(item: $model.form) { form in
             switch form {
             case .create: CreateAccountPane(controller: controller)
             case .activate: ActivateAccountPane(controller: controller)
@@ -89,7 +89,7 @@ struct RpcnPane: View {
             if !model.accountName.isEmpty { Task { await model.readCurrentAvatar() } }
             await model.setPaneVisible(true)
             while !Task.isCancelled {
-                try? await Task.sleep(for: .seconds(2))
+                try? await sleepCompat(for: .seconds(2))
                 if Task.isCancelled { break }
                 await model.poll()
             }
@@ -99,14 +99,14 @@ struct RpcnPane: View {
             password = ""
             if model.form != .addFriend { Task { await model.setPaneVisible(false) } }
         }
-        .onChange(of: model.accountState) { _, state in
-            if state == .signedIn { AccessibilityNotification.Announcement(String(localized: "Signed in to RPCN.")).post() }
+        .compatOnChange(of: model.accountState) { _, state in
+            if state == .signedIn { compatAccessibilityAnnouncement(String(localized: "Signed in to RPCN.")) }
         }
-        .onChange(of: model.notice) { _, notice in
-            if let notice { AccessibilityNotification.Announcement(notice).post() }
+        .compatOnChange(of: model.notice) { _, notice in
+            if let notice { compatAccessibilityAnnouncement(notice) }
         }
-        .onChange(of: model.trophiesNotice) { _, notice in
-            if let notice { AccessibilityNotification.Announcement(notice).post() }
+        .compatOnChange(of: model.trophiesNotice) { _, notice in
+            if let notice { compatAccessibilityAnnouncement(notice) }
         }
     }
 

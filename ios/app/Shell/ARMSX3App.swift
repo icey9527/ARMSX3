@@ -16,6 +16,6 @@ struct ARMSX3App: App {
         WindowGroup {
             ARMSX3FrontendRoot()
         }
-        .backgroundTask(.urlSession(UpdateStore.sessionID)) { await UpdateStore.finishBackgroundEvents() }
+        .compatBackgroundURLSessionTask()
     }
 }

@@ -3,13 +3,13 @@
 
 import SwiftUI
 
-@MainActor @Observable
-final class JitNoticeModel {
+@MainActor 
+final class JitNoticeModel: ObservableObject {
     static let shared = JitNoticeModel()
     static let openJitDeviceNotification = Notification.Name("ARMSX3OpenJitDevice")
 
-    var current: JitFallback.Notice?
-    var marks: [String] = []
+    @Published var current: JitFallback.Notice?
+    @Published var marks: [String] = []
 
     /// A notice counts as shown when it first appears, whether or not it is dismissed.
     func appeared() {
@@ -49,7 +49,7 @@ struct JitNoticeCard: View {
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     .accessibilityElement(children: .combine)
-                    ViewThatFits(in: .horizontal) {
+                    CompatViewThatFits(in: .horizontal) {
                         HStack(spacing: 16) { buttons }
                         VStack(alignment: .leading, spacing: 8) { buttons }
                     }

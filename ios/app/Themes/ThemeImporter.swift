@@ -236,12 +236,12 @@ enum ThemeImporter {
     }
 }
 
-@MainActor @Observable final class ThemeLibraryModel {
+@MainActor final class ThemeLibraryModel: ObservableObject {
     static let shared = ThemeLibraryModel()
 
     let library = ThemeLibrary(root: BackgroundStorage.storageDirectory)
-    private(set) var entries: [ThemeEntry] = []
-    private(set) var importing: BackgroundPaneView.Slot?
+    @Published private(set) var entries: [ThemeEntry] = []
+    @Published private(set) var importing: BackgroundPaneView.Slot?
 
     private init() {
         // A theme that was on screen live when the app last died plays its still, with no message.
@@ -300,7 +300,7 @@ enum ThemeImporter {
             library.clearLiveBlock(entry.folderName)
             reload()
             setSlot(BackgroundAsset(kind: .theme, filename: entry.folderName), slot)
-            AccessibilityNotification.Announcement(String(localized: "\(entry.meta.name) imported.")).post()
+            compatAccessibilityAnnouncement(String(localized: "\(entry.meta.name) imported."))
             return nil
         case .failure(let failure):
             ControllerPrompt.shared.ask(failure.message, message: "", actions: [.ok])

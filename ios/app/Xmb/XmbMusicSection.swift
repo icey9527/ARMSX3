@@ -5,13 +5,13 @@ import AVFoundation
 import SwiftUI
 
 /// What Music Settings keeps between builds that is not the music's own: whether the core's sounds folder has a trophy sound.
-@MainActor @Observable final class XmbMusicColumn {
+@MainActor final class XmbMusicColumn: ObservableObject {
     static let shared = XmbMusicColumn()
 
-    private(set) var trophySound = false
+    @Published private(set) var trophySound = false
 
-    @ObservationIgnored private var looked = false
-    @ObservationIgnored private var test: AVAudioPlayer?
+    private var looked = false
+    private var test: AVAudioPlayer?
 
     /// Looks in the sounds folder the first time Music Settings is built; after that, when this column changes it.
     func lookOnce() {

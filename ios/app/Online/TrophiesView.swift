@@ -15,7 +15,7 @@ struct TrophiesView: View {
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        NavigationStack {
+        CompatNavigationStack {
             List {
                 if let failure {
                     Text("Couldn't find the trophy folder (status \(failure))").foregroundStyle(.orange)
@@ -36,15 +36,15 @@ struct TrophiesView: View {
                 }
             }
             // The app's own dark background, as the other sheets draw it, not the list's plain black.
-            .scrollContentBackground(.hidden)
+            .compatScrollContentBackgroundHidden()
             .background(OverlayFrostBackground().ignoresSafeArea())
             .navigationTitle("Trophies")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) { Button("Done") { dismiss() } }
+                ToolbarItem(placement: .navigationBarLeading) { Button("Done") { dismiss() } }
             }
         }
-        .presentationDetents([.medium, .large])
+        .compatPresentationDetents([.medium, .large])
         .preferredColorScheme(.dark)
         .task { await load() }
     }

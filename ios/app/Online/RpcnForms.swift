@@ -21,8 +21,8 @@ struct RpcnField: View {
 
     var body: some View {
         let layout = dynamicTypeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
-            : AnyLayout(HStackLayout(spacing: 8))
+            ? CompatAnyLayout.vertical(spacing: 4)
+            : CompatAnyLayout.horizontal(spacing: 8)
         VStack(alignment: .leading, spacing: 4) {
             layout {
                 Text(verbatim: label).foregroundStyle(OverlayTheme.textPrimary).fixedSize()

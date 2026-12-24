@@ -22,11 +22,11 @@ struct DeleteGameSheet: View {
     private let games = LibraryRelocation.Roots.current.games
 
     var body: some View {
-        NavigationStack {
+        CompatNavigationStack {
             Form {
                 Section {
                     if item != nil {
-                        LabeledContent("Size", value: size.map { ByteCountFormatter.string(fromByteCount: $0, countStyle: .file) } ?? "…")
+                        CompatLabeledContent("Size", value: size.map { ByteCountFormatter.string(fromByteCount: $0, countStyle: .file) } ?? "…")
                         Text("The game's files are deleted from this app's games folder. This can't be undone.")
                     } else {
                         Text("This game is in a folder the app doesn't own, so its files stay where they are. It only leaves the library; Game Folders can show it again.")
@@ -52,12 +52,12 @@ struct DeleteGameSheet: View {
                 }
             }
             // The app's dark background, as Settings, Install and Trophies draw it, not the list's plain black.
-            .scrollContentBackground(.hidden)
+            .compatScrollContentBackgroundHidden()
             .background(OverlayFrostBackground().ignoresSafeArea())
             .navigationTitle(item != nil ? "Delete \(entry.title)?" : "Remove \(entry.title)?")
             .navigationBarTitleDisplayMode(.inline)
         }
-        .presentationDetents([.medium, .large])
+        .compatPresentationDetents([.medium, .large])
         .preferredColorScheme(.dark)
         .task {
             guard let item else { return }

@@ -7,7 +7,7 @@ import SwiftUI
 /// screen. On the pad: Left and Right along the buttons and Cross to press one; Up to the time bar, where Left and
 /// Right go back and on ten seconds; L1 and R1 the previous and next song; Square the visualizer on its own and back;
 /// Circle closes it and the music plays on behind the XMB.
-@MainActor @Observable final class XmbNowPlayingPanel {
+@MainActor final class XmbNowPlayingPanel: ObservableObject {
     enum Control: Int, CaseIterable {
         case previous, play, next, stop, repeatMode, shuffle, volume
 
@@ -21,14 +21,14 @@ import SwiftUI
     }
 
     /// The button the pad is on, or nil on the time bar.
-    private(set) var focus: Control? = .play
-    private(set) var visualizerOnly = false
+    @Published private(set) var focus: Control? = .play
+    @Published private(set) var visualizerOnly = false
     /// "There is no track available.", for a moment.
-    private(set) var message: String?
+    @Published private(set) var message: String?
     /// Left and Right while the visualizer has the screen; the visualizer sets it to change its kind.
-    @ObservationIgnored var visualizerStep: ((Int) -> Void)?
-    @ObservationIgnored private var lastButton = Control.play
-    @ObservationIgnored private var messageTask: Task<Void, Never>?
+    var visualizerStep: ((Int) -> Void)?
+    private var lastButton = Control.play
+    private var messageTask: Task<Void, Never>?
 
     /// A step down each press, round to full again, as the console's panel steps it.
     static let volumeSteps = [100, 75, 50, 25]
@@ -134,7 +134,7 @@ import SwiftUI
         message = words
         messageTask?.cancel()
         messageTask = Task { [weak self] in
-            try? await Task.sleep(for: .milliseconds(2500))
+            try? await sleepCompat(for: .milliseconds(2500))
             if !Task.isCancelled { self?.message = nil }
         }
         return .error
@@ -156,8 +156,8 @@ import SwiftUI
 /// The player: the song's cover on its reflection, its title, artist and album, where it stands in its list, the
 /// time bar and the play mode, over the visualizer; along the bottom the console's control panel.
 struct XmbNowPlayingView<Visualizer: View>: View {
-    let panel: XmbNowPlayingPanel
-    let firmware: XmbFirmware
+    @ObservedObject var panel: XmbNowPlayingPanel
+    @ObservedObject var firmware: XmbFirmware
     /// Where a visualizer is mounted: `full` while it has the screen, `accent` the month's colour lightened for its
     /// light.
     @ViewBuilder var visualizer: (_ full: Bool, _ accent: Color) -> Visualizer
@@ -204,7 +204,7 @@ struct XmbNowPlayingView<Visualizer: View>: View {
         .accessibilityAction(.escape) { leave() }
         .accessibilityAction(.magicTap) { media.playPause() }
         // The visualizer is the thing to watch, so the phone stays awake while a song plays, as Android keeps its saver away.
-        .onChange(of: media.enabled && !media.userPaused, initial: true) { _, playing in keepAwake(playing) }
+        .compatOnChange(of: media.enabled && !media.userPaused, initial: true) { _, playing in keepAwake(playing) }
         .onDisappear { keepAwake(false) }
     }
 

@@ -18,7 +18,7 @@ struct AnimatedLibraryBackgroundView: View {
     @State private var frames: [AnimatedBackgroundLoader.Frame] = []
     @State private var staticImage: UIImage?
     @State private var loadFailed = false
-    @State private var frameRates = UIFrameRateSettings.shared
+    @StateObject private var frameRates = UIFrameRateSettings.shared
 
     var body: some View {
         Group {
@@ -37,11 +37,7 @@ struct AnimatedLibraryBackgroundView: View {
                 let firstFrameLoader = Task.detached(priority: .utility) {
                     AnimatedBackgroundLoader.staticImage(from: url)
                 }
-                staticImage = await withTaskCancellationHandler {
-                    await firstFrameLoader.value
-                } onCancel: {
-                    firstFrameLoader.cancel()
-                }
+                staticImage = await withTaskCancellationHandler(handler: { firstFrameLoader.cancel() }) { await firstFrameLoader.value }
             }
 
             guard !reduceMotion, frames.isEmpty, !loadFailed else { return }
@@ -50,11 +46,7 @@ struct AnimatedLibraryBackgroundView: View {
 			let loader = Task.detached(priority: .utility) {
                 AnimatedBackgroundLoader.loadFrames(from: url)
 			}
-			let loaded = await withTaskCancellationHandler {
-				await loader.value
-			} onCancel: {
-				loader.cancel()
-			}
+			let loaded = await withTaskCancellationHandler(handler: { loader.cancel() }) { await loader.value }
             // `.task(id:)` cancels this task when url changes; drop the result.
             guard !Task.isCancelled else { return }
             if loaded.isEmpty {

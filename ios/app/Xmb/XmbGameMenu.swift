@@ -5,7 +5,7 @@ import SwiftUI
 
 /// The in-game XMB's own state: one XMB per game, so each starts on its Game column and keeps its place while that game
 /// is the one played, and what the game screen hands it for the rows to call.
-@MainActor @Observable final class XmbInGame {
+@MainActor final class XmbInGame: ObservableObject {
     static let shared = XmbInGame()
 
     /// What the game screen does for a row.
@@ -18,30 +18,30 @@ import SwiftUI
         var declined: (UInt64) -> Void
     }
 
-    @ObservationIgnored var calls: Calls?
+    var calls: Calls?
     /// The disc Change Disc starts once this game has closed, by boot path.
-    var nextDisc: String?
+    @Published var nextDisc: String?
     /// A game screen is up, wherever it was opened from.
-    var screenUp = false
+    @Published var screenUp = false
     /// The core halted, so no exit save can run and Turn Off System closes the app at once.
-    @ObservationIgnored var halted = false
+    var halted = false
     /// Turn Off System was picked over the game, so the app quits once the game has stopped.
-    @ObservationIgnored var turnOffAfterExit = false
-    private(set) var game: Rpcs3GameEntry?
-    var discSwap = false
-    var recording = false
+    var turnOffAfterExit = false
+    @Published private(set) var game: Rpcs3GameEntry?
+    @Published var discSwap = false
+    @Published var recording = false
     /// The touch pad is up, so its layout can be edited.
-    var touchLayout = false
+    @Published var touchLayout = false
     /// The phone feeds player 1's tilt, so its grip can be recentred.
-    var recentreTilt = false
-    var invites: [RpcnSession.Invite] = []
+    @Published var recentreTilt = false
+    @Published var invites: [RpcnSession.Invite] = []
     /// The core's live values by Rpcs3LiveSetting raw value, read as the menu opens.
-    private(set) var live: [Int: Int] = [:]
+    @Published private(set) var live: [Int: Int] = [:]
     /// The running game's save states; nil until read.
-    private(set) var states: [XmbSavedState]?
+    @Published private(set) var states: [XmbSavedState]?
     /// Why the game stopped, waiting for the XMB to say so.
-    private(set) var error: String?
-    @ObservationIgnored private var host: XmbHost?
+    @Published private(set) var error: String?
+    private var host: XmbHost?
 
     /// The XMB for `game`: made again for each game, so each starts on its own Game column.
     func host(for game: Rpcs3GameEntry, controllerInput: MenuControllerInputRouter?) -> XmbHost {
@@ -149,8 +149,8 @@ struct XmbGameMenu: View {
     var sheetUp = false
 
     @State private var appear = 0.0
-    private let host: XmbHost
-    private var store: XmbInGame { .shared }
+    @ObservedObject private var host: XmbHost
+    @ObservedObject private var store = XmbInGame.shared
 
     init(game: Rpcs3GameEntry, busy: Bool, calls: XmbInGame.Calls, controllerInput: MenuControllerInputRouter?, discSwap: Bool = false,
          recording: Bool = false, invites: [RpcnSession.Invite] = [], sheetUp: Bool = false) {
@@ -166,7 +166,6 @@ struct XmbGameMenu: View {
     }
 
     var body: some View {
-        @Bindable var host = host
         ZStack {
             // The paused frame stays in view, dimmed, as the console dims the game under its menu.
             Color.black.opacity(0.6).ignoresSafeArea()
@@ -188,21 +187,21 @@ struct XmbGameMenu: View {
                                                    owner: QuickMenuView.controllerScope,
                                                    priority: 300, padFirst: true)
         }
-        .onChange(of: discSwap, initial: true) { _, swap in store.discSwap = swap }
-        .onChange(of: recording, initial: true) { _, on in store.recording = on }
-        .onChange(of: invites, initial: true) { _, now in store.invites = now }
-        .onChange(of: store.calls?.actions.touchLayout != nil, initial: true) { _, up in store.touchLayout = up }
-        .onChange(of: store.calls?.actions.recentreTilt != nil, initial: true) { _, up in store.recentreTilt = up }
-        .onChange(of: controllerInput?.latestEvent) { _, event in
+        .compatOnChange(of: discSwap, initial: true) { _, swap in store.discSwap = swap }
+        .compatOnChange(of: recording, initial: true) { _, on in store.recording = on }
+        .compatOnChange(of: invites, initial: true) { _, now in store.invites = now }
+        .compatOnChange(of: store.calls?.actions.touchLayout != nil, initial: true) { _, up in store.touchLayout = up }
+        .compatOnChange(of: store.calls?.actions.recentreTilt != nil, initial: true) { _, up in store.recentreTilt = up }
+        .compatOnChange(of: controllerInput?.latestEvent) { _, event in
             guard let event, event.captureOwner == QuickMenuView.controllerScope else { return }
             press(event.command)
         }
         // Friends are read while their column is in view.
-        .onChange(of: host.state.current?.id == "rpcn", initial: true) { _, on in XmbFriendsPolling.shared.setShown(on) }
-        .onChange(of: store.error) { _, _ in showError() }
-        .onChange(of: host.rpcn.currentAvatar) { _, _ in Task { await host.readAvatar() } }
+        .compatOnChange(of: host.state.current?.id == "rpcn", initial: true) { _, on in XmbFriendsPolling.shared.setShown(on) }
+        .compatOnChange(of: store.error) { _, _ in showError() }
+        .compatOnChange(of: host.rpcn.currentAvatar) { _, _ in Task { await host.readAvatar() } }
         // The quick menu's capture takes every press first, so a settings sheet's own navigation gets them only while it is let go.
-        .onChange(of: host.presented != nil || sheetUp) { _, sheet in
+        .compatOnChange(of: host.presented != nil || sheetUp) { _, sheet in
             controllerInput?.setNavigationCaptured(!sheet, owner: QuickMenuView.controllerScope, priority: 300, padFirst: true)
         }
         .onDisappear {

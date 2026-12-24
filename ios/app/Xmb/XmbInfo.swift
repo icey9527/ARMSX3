@@ -6,7 +6,7 @@ import SwiftUI
 import UIKit
 
 /// What the XMB has open to read: paragraphs in a panel over it, as the console shows its information screens.
-@MainActor @Observable final class XmbReading {
+@MainActor final class XmbReading: ObservableObject {
     static let shared = XmbReading()
 
     struct Page: Equatable {
@@ -23,9 +23,9 @@ import UIKit
         case release(XmbNews.Item)
     }
 
-    private(set) var page: Page?
+    @Published private(set) var page: Page?
     /// The block at the top: the pad steps it, and a finger's scroll moves it too.
-    var focus = 0
+    @Published var focus = 0
 
     func open(_ title: String, icon: XmbIcon, paragraphs: [String]) {
         open(title, icon: icon, blocks: paragraphs.map(Block.text))
@@ -67,7 +67,7 @@ import UIKit
 
 /// The panel: the item's icon and title over dark glass, Back in the corner, and the text in the XMB's font.
 struct XmbTextPanel: View {
-    let firmware: XmbFirmware
+    @ObservedObject var firmware: XmbFirmware
     let m: XmbMetrics
 
     var body: some View {
@@ -100,12 +100,12 @@ struct XmbTextPanel: View {
                             blockView(block).id(index)
                         }
                     }
-                    .scrollTargetLayout()
+                    .compatScrollTargetLayout()
                     .padding(.horizontal, 24)
                     .padding(.top, 8)
                     .padding(.bottom, 88)
                 }
-                .scrollPosition(id: Binding(get: { reading.focus }, set: { if let top = $0 { reading.focus = top } }), anchor: .top)
+                .compatScrollPosition(id: Binding(get: { reading.focus }, set: { if let top = $0 { reading.focus = top } }))
                 // Clear of the Dynamic Island on whichever side it is.
                 .padding(.leading, max(24 * m.u, m.leftInset - 24))
                 .padding(.trailing, max(24 * m.u, m.rightInset - 24))
@@ -203,11 +203,11 @@ struct XmbTextPanel: View {
 }
 
 /// The emulator's version line, asked of the core once.
-@MainActor @Observable private final class XmbCoreVersion {
+@MainActor private final class XmbCoreVersion: ObservableObject {
     static let shared = XmbCoreVersion()
 
-    private(set) var line: String?
-    @ObservationIgnored private var asked = false
+    @Published private(set) var line: String?
+    private var asked = false
 
     func load() {
         guard !asked else { return }

@@ -6,7 +6,7 @@ import SwiftUI
 /// Choosing a server checks it and stays here; removing one or resetting the list asks first.
 struct ServersPane: View {
     var controller = SettingsControllerContext()
-    @State private var model = RpcnModel.shared
+    @StateObject private var model = RpcnModel.shared
 
     var body: some View {
         SettingsPage {
@@ -51,7 +51,7 @@ struct ServersPane: View {
                                            onPreviousTab: controller.onPreviousTab,
                                            onNextTab: controller.onNextTab, onBoundary: controller.onBoundary,
                                            preferredInitialFocusLabel: Self.focusTarget(model.servers, host: model.config?.host))
-        .navigationDestination(isPresented: $model.addingServer) { AddServerPane(controller: controller) }
+        .compatNavigationDestination(isPresented: $model.addingServer) { AddServerPane(controller: controller) }
         // After a removal the next press lands on the checked server, the screen's preferred focus.
         .controllerPrompt(String(localized: "Remove “\(promptName)”?"), isPresented: removing,
                           message: String(localized: "ARMSX3 forgets this server. You can add it again later."),
@@ -63,8 +63,8 @@ struct ServersPane: View {
                           actions: [ControllerPrompt.Action(title: String(localized: "Reset List"), isDestructive: true,
                                                             run: { Task { await model.resetServers() } }),
                                     .cancel])
-        .onChange(of: model.serversNotice) { _, notice in
-            if let notice { AccessibilityNotification.Announcement(notice).post() }
+        .compatOnChange(of: model.serversNotice) { _, notice in
+            if let notice { compatAccessibilityAnnouncement(notice) }
         }
     }
 

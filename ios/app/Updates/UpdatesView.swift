@@ -10,7 +10,7 @@ struct UpdatesSide: View {
     @State private var shown: [String] = []
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
-    private var store: UpdateStore { UpdateStore.shared }
+    @ObservedObject private var store = UpdateStore.shared
 
     var body: some View {
         let games = store.listed()
@@ -73,7 +73,7 @@ struct UpdatesSide: View {
             Task { await store.check(fresh: false) }
         }
         .onDisappear { store.updatesVisible = false }
-        .onChange(of: store.checking) { _, checking in
+        .compatOnChange(of: store.checking) { _, checking in
             guard !checking, shown.isEmpty || !running else { return }
             withAnimation { shown = store.rowOrder }
         }
@@ -95,8 +95,8 @@ struct UpdatesSide: View {
 
     @ViewBuilder private func summaryRow(_ states: [RowState], running: Bool) -> some View {
         let layout = dynamicTypeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
-            : AnyLayout(HStackLayout(spacing: 12))
+            ? CompatAnyLayout.vertical(spacing: 8)
+            : CompatAnyLayout.horizontal(spacing: 12)
         layout {
             Text(summary(states, running: running))
                 .font(.subheadline)
@@ -141,13 +141,13 @@ struct UpdateRow: View {
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
-    private var store: UpdateStore { UpdateStore.shared }
+    @ObservedObject private var store = UpdateStore.shared
 
     var body: some View {
         let state = store.rowState(serial)
         let layout = dynamicTypeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
-            : AnyLayout(HStackLayout(spacing: 12))
+            ? CompatAnyLayout.vertical(spacing: 8)
+            : CompatAnyLayout.horizontal(spacing: 12)
         layout {
             Button { sheet = .versions(serial: serial, name: name) } label: { card(state) }
                 .buttonStyle(.plain)
@@ -217,7 +217,7 @@ struct UpdateRow: View {
                         run: @escaping () -> Void) -> some View {
         Button(title, action: run)
             .buttonStyle(.bordered)
-            .buttonBorderShape(.capsule)
+            .compatButtonBorderShape(.capsule)
             .controlSize(.regular)
             .tint(grey ? OverlayTheme.textSecondary : nil)
             // The capsule keeps its size; a tap in the frame around it runs the same action.

@@ -18,23 +18,23 @@ extension XmbVisualizerKind {
 
 /// Which visualizer Square shows, kept for next time; Left and Right change it while it shows, and its name comes up
 /// for a moment each time. The right stick and a swipe move Valley's and Gaia's presets on.
-@MainActor @Observable final class XmbVisualizerChooser {
+@MainActor final class XmbVisualizerChooser: ObservableObject {
     static let shared = XmbVisualizerChooser()
 
-    private(set) var kind: XmbVisualizerKind
+    @Published private(set) var kind: XmbVisualizerKind
     /// The name with arrows either side, and Back, shown for three and a half seconds.
-    private(set) var nameShown = false
+    @Published private(set) var nameShown = false
     /// Valley is drawn from the firmware's canyon pack; without it, Valley shows the lines.
-    private(set) var valley: XmbValleyFirmware.Pack?
+    @Published private(set) var valley: XmbValleyFirmware.Pack?
     /// Gaia needs the firmware's earth.qrc; without it, Gaia shows the lines.
-    private(set) var gaiaReady = false
+    @Published private(set) var gaiaReady = false
 
     /// The console visualizer drawn now, which the right stick goes to.
-    @ObservationIgnored fileprivate var showing: XmbVisualizerKind?
-    @ObservationIgnored private var full = false
-    @ObservationIgnored private var nameTask: Task<Void, Never>?
-    @ObservationIgnored private var valleyHeld = [false, false, false, false]
-    @ObservationIgnored private var gaiaHeld = false
+    fileprivate var showing: XmbVisualizerKind?
+    private var full = false
+    private var nameTask: Task<Void, Never>?
+    private var valleyHeld = [false, false, false, false]
+    private var gaiaHeld = false
 
     private init() {
         kind = UserDefaults.standard.string(forKey: XmbVisualizerKind.preferenceKey).flatMap(XmbVisualizerKind.init(rawValue:)) ?? .waves
@@ -59,7 +59,7 @@ extension XmbVisualizerKind {
         nameShown = true
         nameTask?.cancel()
         nameTask = Task { [weak self] in
-            try? await Task.sleep(for: .milliseconds(3500))
+            try? await sleepCompat(for: .milliseconds(3500))
             if !Task.isCancelled { self?.nameShown = false }
         }
     }
@@ -285,7 +285,7 @@ struct XmbVisualizerView: View {
             media.nowPlaying?.visualizerStep = { chooser.step($0) }
             chooser.setFull(full)
         }
-        .onChange(of: full) { _, on in chooser.setFull(on) }
+        .compatOnChange(of: full) { _, on in chooser.setFull(on) }
         .onDisappear { chooser.setFull(false) }
     }
 }
@@ -329,7 +329,7 @@ private struct XmbVisualizerTouch: ViewModifier {
 /// top right, laid over the visualizer with the song's label.
 struct XmbVisualizerNameBar: View {
     let u: CGFloat
-    let firmware: XmbFirmware
+    @ObservedObject var firmware: XmbFirmware
     let back: () -> Void
 
     private static var circleRed: Color { Color(red: 0xE8 / 255, green: 0x5C / 255, blue: 0x5C / 255) }

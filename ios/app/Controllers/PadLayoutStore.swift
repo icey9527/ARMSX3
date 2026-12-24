@@ -2,18 +2,17 @@
 // Adapted from ARMSX2's iOS app.
 
 import Foundation
-import Observation
 
 // The touch pad's layouts on disk, beside the skins.
-@MainActor @Observable final class PadLayoutStore {
+@MainActor final class PadLayoutStore: ObservableObject {
     static let shared = PadLayoutStore()
 
-    private(set) var library: PadLayoutLibrary
-    @ObservationIgnored private let url: URL
+    @Published private(set) var library: PadLayoutLibrary
+    private let url: URL
     // The name an unreadable layouts file was kept under at launch, for Settings to mention.
-    private(set) var setAside: String?
+    @Published private(set) var setAside: String?
     // A change not yet on disk, so Done after a failed write tries again.
-    @ObservationIgnored private var unsaved = false
+    private var unsaved = false
 
     init(url: URL = PadLayoutStore.defaultURL) {
         self.url = url

@@ -5,14 +5,14 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 // Apart from the view, so the smoke scenes drive the same calls the screen makes.
-@MainActor @Observable final class PresetsModel {
+@MainActor final class PresetsModel: ObservableObject {
     let store: PresetStore
-    private(set) var entries: [PresetEntry] = []
+    @Published private(set) var entries: [PresetEntry] = []
     // So the pane shows progress rather than a flash of "No presets yet".
-    private(set) var loaded = false
-    private(set) var working = false
-    var notice: String?
-    var importRefused = false
+    @Published private(set) var loaded = false
+    @Published private(set) var working = false
+    @Published var notice: String?
+    @Published var importRefused = false
 
     init(store: PresetStore = PresetStore(directory: PresetStore.defaultDirectory)) {
         self.store = store
@@ -109,10 +109,10 @@ import UniformTypeIdentifiers
 }
 
 struct PresetsView: View {
-    let settings: SettingsScreenModel
+    @ObservedObject var settings: SettingsScreenModel
     @Binding var path: [SettingsPane]
     var controller = SettingsControllerContext()
-    @State private var presets: PresetsModel
+    @StateObject private var presets: PresetsModel
     @State private var naming = false
     @State private var name = ""
     @State private var picking = false
@@ -126,7 +126,7 @@ struct PresetsView: View {
         self.settings = settings
         _path = path
         self.controller = controller
-        _presets = State(initialValue: presets ?? PresetsModel())
+        _presets = StateObject(wrappedValue: presets ?? PresetsModel())
     }
 
     private var serial: String? { settings.scope == .game ? settings.serial : nil }
@@ -169,7 +169,7 @@ struct PresetsView: View {
         .navigationTitle("Presets")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
+            ToolbarItem(placement: .navigationBarTrailing) {
                 Button("Import", systemImage: "square.and.arrow.down") { picking = true }
                     .disabled(presets.working)
             }

@@ -2,10 +2,9 @@
 // Gameplay recording into Documents/Recordings, one at a time. Photos access is add-only and asked only on a tap.
 
 import Foundation
-import Observation
 import Photos
 
-@MainActor @Observable final class RecordingStore {
+@MainActor final class RecordingStore: ObservableObject {
     static let shared = RecordingStore()
 
     static var folder: URL {
@@ -19,13 +18,13 @@ import Photos
     }
 
     // True from a start that answered 0 until its stop has finished the file; the red dot shows while it is.
-    private(set) var active = false
-    private(set) var current: URL?
+    @Published private(set) var active = false
+    @Published private(set) var current: URL?
     // Set by the red dot itself as it appears, and cleared by stop(), so the smoke scene can tell it was drawn.
-    var dotDrawn = false
+    @Published var dotDrawn = false
     // A later call joins the one in flight, so a stop during a start still stops what it started.
-    private var starting: Task<Int, Never>?
-    private var stopping: Task<URL?, Never>?
+    @Published private var starting: Task<Int, Never>?
+    @Published private var stopping: Task<URL?, Never>?
 
     // 0 recording, -9 already recording, a stop in flight or nothing to record, -3 a path it refused.
     func start(serial: String) async -> Int {

@@ -4,7 +4,6 @@
 import Foundation
 @preconcurrency import GameController
 import CoreHaptics
-import Observation
 import SwiftUI
 import UIKit
 
@@ -447,8 +446,7 @@ extension EnvironmentValues {
 /// individual D-pad handlers, so this uses only each profile's
 /// aggregate valueChangedHandler.
 @MainActor
-@Observable
-final class MenuControllerInputRouter {
+final class MenuControllerInputRouter: ObservableObject {
     private struct NavigationSessionTarget {
         let scopeKey: String
         let priority: Int
@@ -505,120 +503,120 @@ final class MenuControllerInputRouter {
         case select
     }
 
-    private(set) var latestEvent: MenuControllerInputEvent?
-    private(set) var latestEventTimestamp: TimeInterval?
-    private(set) var latestLibraryEntryRequest: MenuControllerLibraryEntryRequest?
-    private(set) var latestQuickPauseRequest: MenuControllerQuickPauseRequest?
-    private(set) var latestEmulationShortcutRequest:
+    @Published private(set) var latestEvent: MenuControllerInputEvent?
+    @Published private(set) var latestEventTimestamp: TimeInterval?
+    @Published private(set) var latestLibraryEntryRequest: MenuControllerLibraryEntryRequest?
+    @Published private(set) var latestQuickPauseRequest: MenuControllerQuickPauseRequest?
+    @Published private(set) var latestEmulationShortcutRequest:
         EmulationControllerShortcutRequest?
-    private(set) var latestTabBarOrbEntryRequest: MenuControllerTabBarOrbEntryRequest?
-    private(set) var latestThemePresetRequest: MenuControllerThemePresetRequest?
-    private(set) var pendingNavigationModeSwitchRequest:
+    @Published private(set) var latestTabBarOrbEntryRequest: MenuControllerTabBarOrbEntryRequest?
+    @Published private(set) var latestThemePresetRequest: MenuControllerThemePresetRequest?
+    @Published private(set) var pendingNavigationModeSwitchRequest:
         MenuNavigationModeSwitchRequest?
     /// Window-space geometry published by the real tab bar. RootView portals
     /// this frame into the presentation-wide orb host so crossing a safe-area
     /// boundary never replaces the active particle field.
-    private(set) var tabBarOrbFocusFrameInWindow: CGRect?
-    private(set) var tabBarOrbFocusedIndex: Int?
-    private(set) var tabBarOrbSelectedIndex: Int?
-    private(set) var focusReleaseSequence: UInt64 = 0
-    private(set) var rightStickScrollEndSequence: UInt64 = 0
+    @Published private(set) var tabBarOrbFocusFrameInWindow: CGRect?
+    @Published private(set) var tabBarOrbFocusedIndex: Int?
+    @Published private(set) var tabBarOrbSelectedIndex: Int?
+    @Published private(set) var focusReleaseSequence: UInt64 = 0
+    @Published private(set) var rightStickScrollEndSequence: UInt64 = 0
     // The menus act on the controller only while they own input and no title runs, since the library sits behind the game screen.
-    private(set) var menuActiveRequested = false
+    @Published private(set) var menuActiveRequested = false
     // Or while the in-game quick menu is open, so a controller navigates it while the library stays inert.
     var isMenuActive: Bool {
         menuActiveRequested && EmulatorSession.shared.inputOwner == .menu
             && (!EmulatorSession.shared.isRunning || EmulatorSession.shared.quickMenuOpen)
     }
-    private(set) var isNavigationCaptured = false
+    @Published private(set) var isNavigationCaptured = false
     /// The frontmost capture is a pad-first screen, the XMB: a press acts at once and a touch keeps the pad.
-    private(set) var isPadFirstCaptured = false
-    private(set) var hasNavigationSession = false
-    private(set) var hasConnectedController = false
-    private(set) var isControllerNavigationEnabled = false
-    private(set) var activeNavigationInputMode: MenuNavigationInputMode = .touch
-    private(set) var navigationZone: MenuControllerNavigationZone = .library
-    private(set) var pressedFaceButton: MenuControllerFaceButton?
+    @Published private(set) var isPadFirstCaptured = false
+    @Published private(set) var hasNavigationSession = false
+    @Published private(set) var hasConnectedController = false
+    @Published private(set) var isControllerNavigationEnabled = false
+    @Published private(set) var activeNavigationInputMode: MenuNavigationInputMode = .touch
+    @Published private(set) var navigationZone: MenuControllerNavigationZone = .library
+    @Published private(set) var pressedFaceButton: MenuControllerFaceButton?
 
-    @ObservationIgnored private var sequence: UInt64 = 0
-    @ObservationIgnored private var connectObserver: NSObjectProtocol?
-    @ObservationIgnored private var disconnectObserver: NSObjectProtocol?
-    @ObservationIgnored private var registeredExtendedProfiles = Set<ObjectIdentifier>()
-    @ObservationIgnored private var registeredMicroProfiles = Set<ObjectIdentifier>()
-    @ObservationIgnored private var heldDirections: [ObjectIdentifier: MenuControllerCommand] = [:]
-    @ObservationIgnored private var directionalHoldStartTimes: [
+    private var sequence: UInt64 = 0
+    private var connectObserver: NSObjectProtocol?
+    private var disconnectObserver: NSObjectProtocol?
+    private var registeredExtendedProfiles = Set<ObjectIdentifier>()
+    private var registeredMicroProfiles = Set<ObjectIdentifier>()
+    private var heldDirections: [ObjectIdentifier: MenuControllerCommand] = [:]
+    private var directionalHoldStartTimes: [
         ObjectIdentifier: TimeInterval
     ] = [:]
-    @ObservationIgnored private var lastDirectionEdges: [
+    private var lastDirectionEdges: [
         ObjectIdentifier: (command: MenuControllerCommand, timestamp: TimeInterval)
     ] = [:]
     /// Some wireless controllers expose one physical D-pad edge through both
     /// GameController and a keyboard-style HID path. Coalesce that duplicate
     /// globally while leaving intentional held-repeat events untouched.
-    @ObservationIgnored private var lastPublishedDirectionalEdge: (
+    private var lastPublishedDirectionalEdge: (
         command: MenuControllerCommand,
         timestamp: TimeInterval
     )?
-    @ObservationIgnored private var directionSamplingTasks: [
+    private var directionSamplingTasks: [
         ObjectIdentifier: Task<Void, Never>
     ] = [:]
-    @ObservationIgnored private var libraryEntrySuppressedEventSequence: UInt64?
-    @ObservationIgnored private var pendingTabBarOrbSourceFrame: CGRect?
-    @ObservationIgnored private var pressedButtons: [ObjectIdentifier: Set<Button>] = [:]
-    @ObservationIgnored private var emulationMacroLatches: [
+    private var libraryEntrySuppressedEventSequence: UInt64?
+    private var pendingTabBarOrbSourceFrame: CGRect?
+    private var pressedButtons: [ObjectIdentifier: Set<Button>] = [:]
+    private var emulationMacroLatches: [
         ObjectIdentifier: Set<ControllerMacroAction>
     ] = [:]
-    @ObservationIgnored private var emulationMacroRepeatTasks: [
+    private var emulationMacroRepeatTasks: [
         ObjectIdentifier: [ControllerMacroAction: Task<Void, Never>]
     ] = [:]
     // The Hotkeys pane's chord capture state.
-    @ObservationIgnored private var hotkeyCaptureCompletion: ((String?) -> Void)?
-    @ObservationIgnored private var hotkeyCaptureFirst: (profile: ObjectIdentifier, button: ControllerMacroButton, alone: Bool)?
-    @ObservationIgnored private var hotkeyCaptureHeld: [ObjectIdentifier: Set<ControllerMacroButton>] = [:]
+    private var hotkeyCaptureCompletion: ((String?) -> Void)?
+    private var hotkeyCaptureFirst: (profile: ObjectIdentifier, button: ControllerMacroButton, alone: Bool)?
+    private var hotkeyCaptureHeld: [ObjectIdentifier: Set<ControllerMacroButton>] = [:]
     // The Controllers pane's one-button capture state.
-    @ObservationIgnored private var buttonCaptureCompletion: ((String?) -> Void)?
-    @ObservationIgnored private var buttonCaptureHeld: [ObjectIdentifier: Set<String>] = [:]
-    @ObservationIgnored private var navigationSessions: [UUID: NavigationSessionTarget] = [:]
+    private var buttonCaptureCompletion: ((String?) -> Void)?
+    private var buttonCaptureHeld: [ObjectIdentifier: Set<String>] = [:]
+    private var navigationSessions: [UUID: NavigationSessionTarget] = [:]
     /// The session the router hands input to. Nil while a screen captures input itself, as the
     /// pause menu does, and then every session keeps drawing its own ring.
-    private(set) var navigationInputSessionID: UUID?
-    @ObservationIgnored private var rememberedNavigationFocusKeys: [String: String] = [:]
-    @ObservationIgnored private var navigationSessionSequence: UInt64 = 0
-    @ObservationIgnored private var pendingNavigationSessionCommands: [
+    @Published private(set) var navigationInputSessionID: UUID?
+    private var rememberedNavigationFocusKeys: [String: String] = [:]
+    private var navigationSessionSequence: UInt64 = 0
+    private var pendingNavigationSessionCommands: [
         UUID: PendingNavigationSessionCommand
     ] = [:]
-    @ObservationIgnored private var pendingNavigationSessionEntryRequest:
+    private var pendingNavigationSessionEntryRequest:
         PendingNavigationSessionEntryRequest?
-    @ObservationIgnored private var navigationSessionEntryTask: Task<Void, Never>?
-    @ObservationIgnored private var launchInputInterceptor: (@MainActor () -> Void)?
-    @ObservationIgnored private var manuallyCapturedNavigation = false
-    @ObservationIgnored private var manualNavigationCaptures: [
+    private var navigationSessionEntryTask: Task<Void, Never>?
+    private var launchInputInterceptor: (@MainActor () -> Void)?
+    private var manuallyCapturedNavigation = false
+    private var manualNavigationCaptures: [
         String: ManualNavigationCapture
     ] = [:]
-    @ObservationIgnored private var manualNavigationCaptureSequence: UInt64 = 0
-    @ObservationIgnored private var repeatTasks: [
+    private var manualNavigationCaptureSequence: UInt64 = 0
+    private var repeatTasks: [
         ObjectIdentifier: Task<Void, Never>
     ] = [:]
-    @ObservationIgnored private var themePresetRepeatTasks: [
+    private var themePresetRepeatTasks: [
         ObjectIdentifier: [Button: Task<Void, Never>]
     ] = [:]
-    @ObservationIgnored private var touchThemePresetShortcutSuppressedUntil = 0.0
-    @ObservationIgnored private var rightStickVector = MenuControllerScrollVector.zero
-    @ObservationIgnored private(set) var lastRightStickScrollDirection: MenuControllerCommand?
-    @ObservationIgnored private(set) var isRepeatingDirectionCommand = false
+    private var touchThemePresetShortcutSuppressedUntil = 0.0
+    private var rightStickVector = MenuControllerScrollVector.zero
+    private(set) var lastRightStickScrollDirection: MenuControllerCommand?
+    private(set) var isRepeatingDirectionCommand = false
     /// Transient multiplier for the directional command currently being
     /// delivered. Navigation sessions use it to keep focus-scroll animations
     /// shorter than the accelerating repeat cadence.
-    @ObservationIgnored private(set) var directionalRepeatAcceleration = 1.0
-    @ObservationIgnored private(set) var isRightStickScrolling = false
-    @ObservationIgnored private var rightStickHoldStartTime: CFTimeInterval?
-    @ObservationIgnored private var rightStickSessionOwner: (id: UUID, scopeKey: String)?
-    @ObservationIgnored private var rightStickTargets: [UUID: RightStickTarget] = [:]
-    @ObservationIgnored private var activeRightStickTargetID: UUID?
-    @ObservationIgnored private var rightStickRegistrationSequence: UInt64 = 0
-    @ObservationIgnored private var rightStickRedispatchTask: Task<Void, Never>?
-    @ObservationIgnored private let globalScrollDriver = MenuControllerGlobalScrollDriver()
-    @ObservationIgnored private let feedbackPlayer = MenuControllerFeedbackPlayer()
+    private(set) var directionalRepeatAcceleration = 1.0
+    private(set) var isRightStickScrolling = false
+    private var rightStickHoldStartTime: CFTimeInterval?
+    private var rightStickSessionOwner: (id: UUID, scopeKey: String)?
+    private var rightStickTargets: [UUID: RightStickTarget] = [:]
+    private var activeRightStickTargetID: UUID?
+    private var rightStickRegistrationSequence: UInt64 = 0
+    private var rightStickRedispatchTask: Task<Void, Never>?
+    private let globalScrollDriver = MenuControllerGlobalScrollDriver()
+    private let feedbackPlayer = MenuControllerFeedbackPlayer()
 
     func start() {
         ControllerEventDeliveryCoordinator.shared.install(router: self)
@@ -767,7 +765,7 @@ final class MenuControllerInputRouter {
         schedulePendingNavigationSessionEntryIfReady()
     }
 
-    private var frontmostManualNavigationCapture: (
+    @Published private var frontmostManualNavigationCapture: (
         key: String,
         value: ManualNavigationCapture
     )? {
@@ -1503,7 +1501,7 @@ final class MenuControllerInputRouter {
         themePresetRepeatTasks[profileID]?[button]?.cancel()
         let task = Task { @MainActor [weak self] in
             do {
-                try await Task.sleep(for: .milliseconds(420))
+                try await sleepCompat(for: .milliseconds(420))
             } catch {
                 return
             }
@@ -1731,7 +1729,7 @@ final class MenuControllerInputRouter {
             emit(direction)
         }
         repeatTasks[profileID] = Task { @MainActor [weak self] in
-            try? await Task.sleep(for: .milliseconds(320))
+            try? await sleepCompat(for: .milliseconds(320))
             guard let self, !Task.isCancelled else { return }
 
             while !Task.isCancelled,
@@ -2135,7 +2133,7 @@ final class MenuControllerInputRouter {
             }
     }
 
-    private var frontmostNavigationSessionEntry: (
+    @Published private var frontmostNavigationSessionEntry: (
         key: UUID,
         value: NavigationSessionTarget
     )? {
@@ -3615,10 +3613,10 @@ private final class MenuControllerFeedbackPlayer {
     private func scheduleDeviceImpact(
         _ style: DeviceImpactStyle,
         intensity: CGFloat,
-        after delay: Duration
+        after delay: CompatDuration
     ) {
         delayedDeviceFeedbackTask = Task { @MainActor [weak self] in
-            try? await Task.sleep(for: delay)
+            try? await sleepCompat(for: delay)
             guard let self, !Task.isCancelled else { return }
             self.impact(style, intensity: intensity)
             self.delayedDeviceFeedbackTask = nil

@@ -80,7 +80,7 @@ struct ThemeSlideshowView: View {
 
     /// False when the task was cancelled. The clock's numbers are finite; the cap keeps a huge one representable.
     private func wait(_ seconds: Double) async -> Bool {
-        do { try await Task.sleep(for: .seconds(min(seconds, 3600))) } catch { return false }
+        do { try await sleepCompat(for: .seconds(min(seconds, 3600))) } catch { return false }
         return !Task.isCancelled
     }
 }

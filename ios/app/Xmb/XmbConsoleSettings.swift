@@ -4,14 +4,14 @@
 import SwiftUI
 
 /// The Settings column's own state.
-@MainActor @Observable final class XmbConsoleSettingsStore {
+@MainActor final class XmbConsoleSettingsStore: ObservableObject {
     static let shared = XmbConsoleSettingsStore()
 
     /// The installed firmware's version, "" with none, nil until read.
-    var firmwareVersion: String?
+    @Published var firmwareVersion: String?
     /// Moves on with each write to a preference other screens keep in UserDefaults, so the column reads it again.
-    private(set) var revision = 0
-    @ObservationIgnored var readingFirmware = false
+    @Published private(set) var revision = 0
+    var readingFirmware = false
 
     func int(_ key: String, _ fallback: Int) -> Int {
         _ = revision

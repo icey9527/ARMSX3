@@ -2,7 +2,6 @@
 // The frontend's UI preferences, never emulator settings. Stored members persist under `armsx3.settings.<name>`.
 
 import Foundation
-import Observation
 import SwiftUI
 
 // Standard keeps the button top centre on a sideways phone, between the shoulder buttons, and top right otherwise.
@@ -35,21 +34,21 @@ enum MenuButtonVisibility: String, CaseIterable {
     }
 }
 
-@MainActor @Observable final class SettingsStore {
+@MainActor final class SettingsStore: ObservableObject {
     static let shared = SettingsStore()
 
-    @ObservationIgnored private let defaults: UserDefaults
+    private let defaults: UserDefaults
 
     nonisolated static func key(_ member: String) -> String { "armsx3.settings." + member }
 
     // MARK: - The background
 
-    var dynamicBackgroundsEnabled: Bool {
+    @Published var dynamicBackgroundsEnabled: Bool {
         didSet { defaults.set(dynamicBackgroundsEnabled, forKey: Self.key("dynamicBackgroundsEnabled")) }
     }
 
     /// Stored as JSON.
-    var dynamicAppearancePreferences: DynamicAppearancePreferences {
+    @Published var dynamicAppearancePreferences: DynamicAppearancePreferences {
         didSet {
             if let data = try? JSONEncoder().encode(dynamicAppearancePreferences) {
                 defaults.set(data, forKey: Self.key("dynamicAppearancePreferences"))
@@ -58,28 +57,28 @@ enum MenuButtonVisibility: String, CaseIterable {
     }
 
     /// BackgroundContainerView raises the dimming under Reduce Transparency or Increase Contrast.
-    var padOpacity: Double {
+    @Published var padOpacity: Double {
         didSet { defaults.set(padOpacity, forKey: Self.key("padOpacity")) }
     }
 
-    var padVibrates: Bool {
+    @Published var padVibrates: Bool {
         didSet { defaults.set(padVibrates, forKey: Self.key("padVibrates")) }
     }
 
-    var menuButtonPosition: MenuButtonPosition {
+    @Published var menuButtonPosition: MenuButtonPosition {
         didSet { defaults.set(menuButtonPosition.rawValue, forKey: Self.key("menuButtonPosition")) }
     }
 
-    var menuButtonVisibility: MenuButtonVisibility {
+    @Published var menuButtonVisibility: MenuButtonVisibility {
         didSet { defaults.set(menuButtonVisibility.rawValue, forKey: Self.key("menuButtonVisibility")) }
     }
 
-    var backgroundDim: Double {
+    @Published var backgroundDim: Double {
         didSet { defaults.set(backgroundDim, forKey: Self.key("backgroundDim")) }
     }
 
     /// Also shown in landscape when no landscape asset is set; an unreadable value reads as nil.
-    var backgroundPrimaryAsset: BackgroundAsset? {
+    @Published var backgroundPrimaryAsset: BackgroundAsset? {
         didSet {
             if let asset = backgroundPrimaryAsset, let data = try? JSONEncoder().encode(asset) {
                 defaults.set(data, forKey: Self.key("backgroundPrimaryAsset"))
@@ -89,7 +88,7 @@ enum MenuButtonVisibility: String, CaseIterable {
         }
     }
 
-    var backgroundLandscapeAsset: BackgroundAsset? {
+    @Published var backgroundLandscapeAsset: BackgroundAsset? {
         didSet {
             if let asset = backgroundLandscapeAsset, let data = try? JSONEncoder().encode(asset) {
                 defaults.set(data, forKey: Self.key("backgroundLandscapeAsset"))
@@ -99,90 +98,90 @@ enum MenuButtonVisibility: String, CaseIterable {
         }
     }
 
-    var backgroundFitMode: BackgroundFitMode {
+    @Published var backgroundFitMode: BackgroundFitMode {
         didSet { defaults.set(backgroundFitMode.rawValue, forKey: Self.key("backgroundFitMode")) }
     }
 
-    var backgroundLandscapeFitMode: BackgroundFitMode {
+    @Published var backgroundLandscapeFitMode: BackgroundFitMode {
         didSet { defaults.set(backgroundLandscapeFitMode.rawValue, forKey: Self.key("backgroundLandscapeFitMode")) }
     }
 
-    var backgroundVideoMuted: Bool {
+    @Published var backgroundVideoMuted: Bool {
         didSet { defaults.set(backgroundVideoMuted, forKey: Self.key("backgroundVideoMuted")) }
     }
 
     var hasCustomBackground: Bool { dynamicBackgroundsEnabled || backgroundPrimaryAsset != nil }
 
     /// The console's XrossMediaBar in place of the library tabs, kept across launches.
-    var xmbMode: Bool {
+    @Published var xmbMode: Bool {
         didSet { defaults.set(xmbMode, forKey: Self.key("xmbMode")) }
     }
 
     /// The XMB's colour: -1 follows the month as the console's Original does, 0 to 11 is a month, 12 cycles through them.
-    var xmbThemeColor: Int {
+    @Published var xmbThemeColor: Int {
         didSet { defaults.set(xmbThemeColor, forKey: Self.key("xmbThemeColor")) }
     }
 
     /// A focused game's PIC1 behind the XMB.
-    var xmbGameBackgrounds: Bool {
+    @Published var xmbGameBackgrounds: Bool {
         didSet { defaults.set(xmbGameBackgrounds, forKey: Self.key("xmbGameBackgrounds")) }
     }
 
     /// A focused game's ICON1 playing in place of its icon.
-    var xmbAnimatedIcons: Bool {
+    @Published var xmbAnimatedIcons: Bool {
         didSet { defaults.set(xmbAnimatedIcons, forKey: Self.key("xmbAnimatedIcons")) }
     }
 
     /// A focused game's SND0 playing.
-    var xmbGameMusic: Bool {
+    @Published var xmbGameMusic: Bool {
         didSet { defaults.set(xmbGameMusic, forKey: Self.key("xmbGameMusic")) }
     }
 
     /// The XMB's theme, a saved theme's folder name, or nil for Original. The library's background is its own.
-    var xmbTheme: String? {
+    @Published var xmbTheme: String? {
         didSet { defaults.set(xmbTheme, forKey: Self.key("xmbTheme")) }
     }
 
     // MARK: - Glass
 
-    var clearLiquidGlassUIQuickMenu: Bool {
+    @Published var clearLiquidGlassUIQuickMenu: Bool {
         didSet { defaults.set(clearLiquidGlassUIQuickMenu, forKey: Self.key("clearLiquidGlassUIQuickMenu")) }
     }
 
-    var clearLiquidGlassUI: Bool {
+    @Published var clearLiquidGlassUI: Bool {
         didSet { defaults.set(clearLiquidGlassUI, forKey: Self.key("clearLiquidGlassUI")) }
     }
 
     // MARK: - Feedback
 
-    var hapticFeedback: Bool {
+    @Published var hapticFeedback: Bool {
         didSet { defaults.set(hapticFeedback, forKey: Self.key("hapticFeedback")) }
     }
 
     /// A Float, because the router scales it into a Core Haptics intensity.
-    var uiRumbleStrength: Float {
+    @Published var uiRumbleStrength: Float {
         didSet { defaults.set(uiRumbleStrength, forKey: Self.key("uiRumbleStrength")) }
     }
 
     // MARK: - Controller focus
 
-    var focusOrbsEnabled: Bool {
+    @Published var focusOrbsEnabled: Bool {
         didSet { defaults.set(focusOrbsEnabled, forKey: Self.key("focusOrbsEnabled")) }
     }
 
-    var controllerNavigationDepthEffectEnabled: Bool {
+    @Published var controllerNavigationDepthEffectEnabled: Bool {
         didSet { defaults.set(controllerNavigationDepthEffectEnabled, forKey: Self.key("controllerNavigationDepthEffectEnabled")) }
     }
 
-    var controllerFocusBoxPalette: ThemePalette {
+    @Published var controllerFocusBoxPalette: ThemePalette {
         didSet { defaults.set(controllerFocusBoxPalette.rawValue, forKey: Self.key("controllerFocusBoxPalette")) }
     }
 
-    var controllerFocusBoxAnimationSpeed: Double {
+    @Published var controllerFocusBoxAnimationSpeed: Double {
         didSet { defaults.set(controllerFocusBoxAnimationSpeed, forKey: Self.key("controllerFocusBoxAnimationSpeed")) }
     }
 
-    var controllerFocusBoxGlowIntensity: Double {
+    @Published var controllerFocusBoxGlowIntensity: Double {
         didSet { defaults.set(controllerFocusBoxGlowIntensity, forKey: Self.key("controllerFocusBoxGlowIntensity")) }
     }
 
@@ -192,110 +191,110 @@ enum MenuButtonVisibility: String, CaseIterable {
 
     // MARK: - Status bar
 
-    var hideIntroStatusBar: Bool {
+    @Published var hideIntroStatusBar: Bool {
         didSet { defaults.set(hideIntroStatusBar, forKey: Self.key("hideIntroStatusBar")) }
     }
 
-    var hideMenuStatusBar: Bool {
+    @Published var hideMenuStatusBar: Bool {
         didSet { defaults.set(hideMenuStatusBar, forKey: Self.key("hideMenuStatusBar")) }
     }
 
     // MARK: - The settings screen
 
-    var showAdvancedSettings: Bool {
+    @Published var showAdvancedSettings: Bool {
         didSet { defaults.set(showAdvancedSettings, forKey: Self.key("showAdvancedSettings")) }
     }
 
     // MARK: - RPCN
 
     /// By file name, so a favourite survives a move of the data folder. Never logged.
-    var rpcnAvatarFavorites: [String] {
+    @Published var rpcnAvatarFavorites: [String] {
         didSet { defaults.set(rpcnAvatarFavorites, forKey: Self.key("rpcnAvatarFavorites")) }
     }
 
     // MARK: - JIT
 
     /// Read before `main()` through CFPreferences, so a change takes effect at the next launch.
-    var jitMethod: String {
+    @Published var jitMethod: String {
         didSet { defaults.set(jitMethod, forKey: Self.key("jitMethod")) }
     }
 
     /// The pane's "Applies when ARMSX3 reopens" marker compares the current choice with this.
-    @ObservationIgnored let jitMethodAtLaunch: String
+    let jitMethodAtLaunch: String
 
     /// Stored before the open because StikDebug relaunches ARMSX3; a time, never a URL or a process id.
-    var stikdebugRequestedAt: Double {
+    @Published var stikdebugRequestedAt: Double {
         didSet { defaults.set(stikdebugRequestedAt, forKey: Self.key("stikdebugRequestedAt")) }
     }
 
     // MARK: - First-run setup
 
     /// Setup never opens by itself once this is set; Run Setup Again does not clear it.
-    var setupFinished: Bool {
+    @Published var setupFinished: Bool {
         didSet { defaults.set(setupFinished, forKey: Self.key("setupFinished")) }
     }
 
     /// Saved as each step appears, so a relaunch resumes there.
-    var setupStep: Int {
+    @Published var setupStep: Int {
         didSet { defaults.set(setupStep, forKey: Self.key("setupStep")) }
     }
 
     // MARK: - Diagnostics
 
-    var verboseLogging: Bool {
+    @Published var verboseLogging: Bool {
         didSet { defaults.set(verboseLogging, forKey: Self.key("verboseLogging")) }
     }
 
     // MARK: - Hotkeys
 
     /// A missing entry is the action's default and an empty string is None.
-    var controllerMacroBindings: [String: String] {
+    @Published var controllerMacroBindings: [String: String] {
         didSet { defaults.set(controllerMacroBindings, forKey: Self.key("controllerMacroBindings")) }
     }
 
     /// Never logged.
-    var controllerPins: [String: Int] {
+    @Published var controllerPins: [String: Int] {
         didSet { defaults.set(controllerPins, forKey: Self.key("controllerPins")) }
     }
 
-    var controllerTiltOff: [Int] {
+    @Published var controllerTiltOff: [Int] {
         didSet { defaults.set(controllerTiltOff, forKey: Self.key("controllerTiltOff")) }
     }
 
-    var controllerTiltInvert: [String: Int] {
+    @Published var controllerTiltInvert: [String: Int] {
         didSet { defaults.set(controllerTiltInvert, forKey: Self.key("controllerTiltInvert")) }
     }
 
     /// Percent, by player. Clamped where it is applied.
-    var controllerTiltSensitivity: [String: Int] {
+    @Published var controllerTiltSensitivity: [String: Int] {
         didSet { defaults.set(controllerTiltSensitivity, forKey: Self.key("controllerTiltSensitivity")) }
     }
 
-    var gyroStickTarget: [String: Int] {
+    @Published var gyroStickTarget: [String: Int] {
         didSet { defaults.set(gyroStickTarget, forKey: Self.key("gyroStickTarget")) }
     }
 
     /// Clamped where it is applied.
-    var gyroStickSensitivity: [String: Int] {
+    @Published var gyroStickSensitivity: [String: Int] {
         didSet { defaults.set(gyroStickSensitivity, forKey: Self.key("gyroStickSensitivity")) }
     }
 
     /// MotionBinding.key to a motion's name to the element that plays it.
-    var motionBindings: [String: [String: String]] {
+    @Published var motionBindings: [String: [String: String]] {
         didSet { defaults.set(motionBindings, forKey: Self.key("motionBindings")) }
     }
 
     /// The core's own switch is that title's `Input/Output@@Move` = `Fake`, which the Controllers pane writes beside it.
-    var moveSlot: [String: Int] {
+    @Published var moveSlot: [String: Int] {
         didSet { defaults.set(moveSlot, forKey: Self.key("moveSlot")) }
     }
 
-    var movePointer: [String: Int] {
+    @Published var movePointer: [String: Int] {
         didSet { defaults.set(movePointer, forKey: Self.key("movePointer")) }
     }
 
     /// One mode at a time, changed only through KeyboardMouseFeed.setKeyboardSlot.
-    var keyboardSlot: Int {
+    @Published var keyboardSlot: Int {
         didSet { defaults.set(keyboardSlot, forKey: Self.key("keyboardSlot")) }
     }
 

@@ -5,7 +5,7 @@ import SwiftUI
 
 /// Requests are answered here only, through `.controllerPrompt`, which touch and a controller can both answer.
 struct RpcnFriendsCard: View {
-    @State private var model = RpcnModel.shared
+    @StateObject private var model = RpcnModel.shared
 
     var body: some View {
         OverlaySectionCard(title: String(localized: "Friends")) {
@@ -45,8 +45,8 @@ struct RpcnFriendsCard: View {
                           actions: [ControllerPrompt.Action(title: String(localized: "Remove Friend"), isDestructive: true,
                                                             run: answer(.remove)),
                                     ControllerPrompt.Action(title: String(localized: "Keep"), isCancel: true)])
-        .onChange(of: model.friendsNotice) { _, notice in
-            if let notice { AccessibilityNotification.Announcement(notice).post() }
+        .compatOnChange(of: model.friendsNotice) { _, notice in
+            if let notice { compatAccessibilityAnnouncement(notice) }
         }
     }
 
@@ -168,8 +168,8 @@ struct FriendsPanel: View {
                                            onBack: { onBack(); return true },
                                            preferredInitialFocusLabel: invites.first.map { Self.joinTarget($0.id) } ?? "friends.back")
         .onAppear { Self.drawnInvites = invites.count }
-        .onChange(of: notice) { _, notice in
-            if let notice { AccessibilityNotification.Announcement(notice).post() }
+        .compatOnChange(of: notice) { _, notice in
+            if let notice { compatAccessibilityAnnouncement(notice) }
         }
         // A peek-only read from the client the game holds.
         .task {

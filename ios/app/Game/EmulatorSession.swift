@@ -2,9 +2,8 @@
 // The one place Swift reads the JIT verdict, the emulator's state and input ownership, only through the façade.
 
 import Foundation
-import Observation
 
-@MainActor @Observable final class EmulatorSession {
+@MainActor final class EmulatorSession: ObservableObject {
     static let shared = EmulatorSession()
 
     // The ABI's state values (rpcs3_ios_abi.h), which the façade passes through unchanged.
@@ -26,31 +25,31 @@ import Observation
     // The library plays in a full-screen cover, so MenuTabView's onAppear never fires again after a game; this replaces it.
     nonisolated static let menuBackgroundReturnNotification = Notification.Name("ARMSX3MenuBackgroundReturn")
 
-    private(set) var jitAvailable: Bool?
-    private(set) var jitReason = ""
+    @Published private(set) var jitAvailable: Bool?
+    @Published private(set) var jitReason = ""
     // The built-in helper's fine word, or "" when it never ran.
-    private(set) var jitHelperOutcome = ""
-    private(set) var state = EmulatorSession.stateStopped
-    var inputOwner: InputOwner = .menu
+    @Published private(set) var jitHelperOutcome = ""
+    @Published private(set) var state = EmulatorSession.stateStopped
+    @Published var inputOwner: InputOwner = .menu
     // The core reads STOPPED during a save or load restart, and that must not unhide the library or flip the menu router.
-    private(set) var restartPending = false
+    @Published private(set) var restartPending = false
     // A boot re-reads the configuration and drops live changes, so a save or load restart applies these again.
-    private(set) var liveOverrides: [Int: Int] = [:]
+    @Published private(set) var liveOverrides: [Int: Int] = [:]
     // Lets the menu router navigate the quick menu while the library underneath stays inert.
-    var quickMenuOpen = false
+    @Published var quickMenuOpen = false
     // A test build opened the menus without JIT: the core was never prepared, so nothing may boot or scan.
-    var browsing = false
+    @Published var browsing = false
     // What an install or a sign-in says instead while `browsing`.
     static var browsingRefusal: String { String(localized: "This needs JIT. This test build is only showing the menus.") }
     // For play time. Never written to the session record or a log.
-    private var playingSerial: String?
+    @Published private var playingSerial: String?
 
     // STARTING and STOPPING count as live, and so does a save or load restart, whose brief STOPPED must not end it.
     var isRunning: Bool { state != Self.stateStopped || restartPending }
 
     // During a restore and until the next launch nothing boots or writes, so nothing overwrites a restored file.
     enum RestorePhase { case idle, restoring, restored }
-    private(set) var restorePhase = RestorePhase.idle
+    @Published private(set) var restorePhase = RestorePhase.idle
     // Outside the ABI's status range, so it never reads as a core status.
     nonisolated static let restoreRefused = -100
 

@@ -21,7 +21,7 @@ import SwiftUI
                     let before = rpcn.friends
                     await rpcn.poll()
                     XmbNotices.shared.friendsRead(before, rpcn.friends)
-                    try? await Task.sleep(for: .seconds(2))
+                    try? await sleepCompat(for: .seconds(2))
                 }
             }
         } else if let task {

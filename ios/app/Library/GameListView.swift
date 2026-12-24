@@ -1,14 +1,13 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // The PS3 library grid: shown from the cache at once, refreshed behind it. Reproduces ARMSX2 PR 757's look, no source.
 
-import PhotosUI
 import SwiftUI
 import UIKit
 import UniformTypeIdentifiers
 
 struct GameListView: View {
-    @State private var model: LibraryModel
-    @State private var settings = SettingsStore.shared
+    @StateObject private var model: LibraryModel
+    @StateObject private var settings = SettingsStore.shared
     @State private var playing: PlayRequest?
     @State private var sheet: LibrarySheet?
     @State private var pickingFolder = false
@@ -31,10 +30,10 @@ struct GameListView: View {
     @State private var touchLayoutEntry: LibraryCache.Entry?
     @State private var pickingCoverPhoto = false
     @State private var pickingCoverFile = false
-    @State private var coverPhoto: PhotosPickerItem?
+    @State private var coverPhoto: CompatPhotosPickerItem?
     @State private var coverRevision = 0
-    @State private var installs: InstallModel
-    @State private var updates = UpdateStore.shared
+    @StateObject private var installs: InstallModel
+    @StateObject private var updates = UpdateStore.shared
     @Environment(\.menuTabIsActive) private var menuTabIsActive
     private let controllerInput: MenuControllerInputRouter?
     private let onPreviousTab: (@MainActor () -> Bool)?
@@ -51,8 +50,8 @@ struct GameListView: View {
         onNextTab: (@MainActor () -> Bool)? = nil,
         onBoundary: (@MainActor (MenuControllerCommand) -> Bool)? = nil
     ) {
-        _model = State(initialValue: model ?? LibraryModel())
-        _installs = State(initialValue: InstallModel())
+        _model = StateObject(wrappedValue: model ?? LibraryModel())
+        _installs = StateObject(wrappedValue: InstallModel())
         self.controllerInput = controllerInput
         self.onPreviousTab = onPreviousTab
         self.onNextTab = onNextTab
@@ -60,7 +59,7 @@ struct GameListView: View {
     }
 
     var body: some View {
-        NavigationStack {
+        CompatNavigationStack {
             content
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .alert("This game needs a licence", isPresented: lockedShown, presenting: lockedEntry) { entry in
@@ -86,7 +85,7 @@ struct GameListView: View {
                 // The drawer keeps the search field off the app's tab bar.
                 .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .automatic), prompt: "Search games")
                 .toolbar {
-                    ToolbarItemGroup(placement: .topBarLeading) {
+                    ToolbarItemGroup(placement: .navigationBarLeading) {
                         if updates.pillText != nil {
                             UpdatesPill(inTabs: menuTabIsActive, openSheet: { sheet = .install }, narrow: gridWidth > 0 && gridWidth < 390)
                         } else if model.phase == .loading && !model.entries.isEmpty {
@@ -94,13 +93,13 @@ struct GameListView: View {
                         }
                     }
                     // With games these join the grid's own bar, where the pad can reach the XMB button.
-                    ToolbarItemGroup(placement: .topBarTrailing) { if !showsGrid { barButtons } }
+                    ToolbarItemGroup(placement: .navigationBarTrailing) { if !showsGrid { barButtons } }
                 }
         }
         .preferredColorScheme(.dark)
         .task { await model.start() }
         // The cards live in this view's scope, so the frame's focus request becomes an entry into it.
-        .onChange(of: controllerInput?.latestLibraryEntryRequest) { _, request in
+        .compatOnChange(of: controllerInput?.latestLibraryEntryRequest) { _, request in
             guard let request else { return }
             _ = controllerInput?.requestNavigationSessionEntry(
                 preferLast: request.preferLast, matchingScopePrefix: Self.controllerScope)
@@ -127,18 +126,18 @@ struct GameListView: View {
         }
         .preference(key: LibraryMenuOpenKey.self, value: contextEntry != nil)
         // XMB mode switched on meanwhile would take this view away with what it presents.
-        .onChange(of: playing != nil) { _, up in if up { gameCovered = true } }
+        .compatOnChange(of: playing != nil) { _, up in if up { gameCovered = true } }
         // Another tab takes this page away during a launch wait, so the wait ends and the XMB may come back.
         .onDisappear {
             guard playing == nil, gameCovered else { return }
             cancelLaunchWait()
             XmbLibraryCover.shared.presenting = false
         }
-        .onChange(of: gameCovered || sheet != nil || pickingFolder || pickingCoverPhoto || pickingCoverFile, initial: true) { _, up in
+        .compatOnChange(of: gameCovered || sheet != nil || pickingFolder || pickingCoverPhoto || pickingCoverFile, initial: true) { _, up in
             XmbLibraryCover.shared.presenting = up
         }
         // The capture's events are the menu's; every other event belongs to the grid's scope.
-        .onChange(of: controllerInput?.latestEvent) { _, event in
+        .compatOnChange(of: controllerInput?.latestEvent) { _, event in
             guard let event, event.captureOwner == MenuControllerNavigationCaptureOwner.gameLibraryPresentation else { return }
             if let entry = contextEntry {
                 handleContextCommand(event.command, on: entry)
@@ -151,8 +150,8 @@ struct GameListView: View {
             Button("OK", role: .cancel) {}
         }
         .modifier(TouchLayoutChoice(entry: $touchLayoutEntry))
-        .photosPicker(isPresented: $pickingCoverPhoto, selection: $coverPhoto, matching: .images)
-        .onChange(of: coverPhoto) { _, item in
+        .compatPhotosPicker(isPresented: $pickingCoverPhoto, selection: $coverPhoto, matching: .images)
+        .compatOnChange(of: coverPhoto) { _, item in
             guard let item, let entry = coverEntry else { return }
             coverPhoto = nil
             Task {
@@ -349,7 +348,7 @@ struct GameListView: View {
             .padding()
             .padding(.leading, foldBalance.leading)
             .padding(.trailing, foldBalance.trailing)
-            if shown.isEmpty { ContentUnavailableView.search(text: query).inLeftLeafInBookPose() }
+            if shown.isEmpty { CompatContentUnavailableView.search(text: query).inLeftLeafInBookPose() }
         }
         .refreshable {
             await model.refresh()
@@ -357,10 +356,10 @@ struct GameListView: View {
         }
         // On every return to the tab, so an install from the Install tab clears the banner.
         .onAppear { Task { await installs.refreshVersion() } }
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { gridWidth = $0 }
+        .compatOnGeometryChange(for: CGFloat.self) { $0.size.width } action: { gridWidth = $0 }
         .onBookFoldChange { gridFold = $0 }
         // Inside the pad's scope, so a controller can focus the XMB button as well as the cards.
-        .toolbar { ToolbarItemGroup(placement: .topBarTrailing) { barButtons } }
+        .toolbar { ToolbarItemGroup(placement: .navigationBarTrailing) { barButtons } }
         .controllerAccessibilityNavigation(
             controllerInput: controllerInput,
             scopeKey: Self.controllerScope,
@@ -459,7 +458,7 @@ struct GameListView: View {
     }
 
     private var emptyState: some View {
-        ContentUnavailableView {
+        CompatContentUnavailableView {
             Label("No games yet", systemImage: "gamecontroller")
         } description: {
             Text("Add a folder that holds your PS3 games. They stay where they are.")
@@ -779,12 +778,12 @@ enum LibrarySheet: Identifiable {
 }
 
 struct FolderListSheet: View {
-    let model: LibraryModel
+    @ObservedObject var model: LibraryModel
     @State private var picking = false
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        NavigationStack {
+        CompatNavigationStack {
             List {
                 Section {
                     if model.folders.isEmpty {
@@ -817,14 +816,14 @@ struct FolderListSheet: View {
             .navigationTitle("Game Folders")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) { Button("Done") { dismiss() } }
-                ToolbarItem(placement: .topBarTrailing) { Button("Add", systemImage: "plus") { picking = true } }
+                ToolbarItem(placement: .navigationBarLeading) { Button("Done") { dismiss() } }
+                ToolbarItem(placement: .navigationBarTrailing) { Button("Add", systemImage: "plus") { picking = true } }
             }
             .fileImporter(isPresented: $picking, allowedContentTypes: [.folder]) { result in
                 if case .success(let url) = result { Task { await model.addFolder(url) } }
             }
         }
-        .presentationDetents([.medium, .large])
+        .compatPresentationDetents([.medium, .large])
     }
 }
 

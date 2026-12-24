@@ -147,7 +147,7 @@ extension XmbKeyboard {
 /// head, the keys as soft panes with the one under the cursor lit, and the pad's guide along the foot.
 struct XmbKeyboardView: View {
     let keyboard: XmbKeyboard
-    let firmware: XmbFirmware
+    @ObservedObject var firmware: XmbFirmware
     let m: XmbMetrics
     let touch: (XmbKeyboard.Touch) -> Void
 

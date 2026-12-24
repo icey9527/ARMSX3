@@ -4,7 +4,7 @@
 import SwiftUI
 
 /// What stands on each portal and the figure files beside it, read again each time the Portal list opens.
-@MainActor @Observable final class XmbPortals {
+@MainActor final class XmbPortals: ObservableObject {
     static let shared = XmbPortals()
 
     /// One per portal, in PortalStore's order: what stands where, and the loads and lifts.
@@ -14,10 +14,10 @@ import SwiftUI
         return model
     }
     /// The figure files in each portal's folder, by portal id.
-    private(set) var files: [Int: [URL]] = [:]
+    @Published private(set) var files: [Int: [URL]] = [:]
     /// The file put in each place from these lists, by portal id and place, so that one file stands in one place.
     // shortcut: a figure put on from the Portal sheet is not known here; track the core's paths once portalList returns them.
-    private(set) var placedFiles: [Int: [Int: URL]] = [:]
+    @Published private(set) var placedFiles: [Int: [Int: URL]] = [:]
 
     func setPlaced(_ file: URL?, portal: Int, slot: Int) { placedFiles[portal, default: [:]][slot] = file }
 
@@ -280,7 +280,7 @@ enum XmbPortalArt {
         if FileManager.default.fileExists(atPath: target.path) { return target.path }
         let wide = portal == 1 || portal == 2
         let size = CGSize(width: 480, height: wide ? 480 * 0.74 : 480)
-        let renderer = ImageRenderer(content: Canvas { context, size in
+        let renderer = CompatImageRenderer(content: Canvas { context, size in
             switch portal {
             case 1: infinity(&context, size, placed, focus)
             case 2: toyPad(&context, size, placed, focus)

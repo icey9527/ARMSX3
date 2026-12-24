@@ -176,7 +176,7 @@ struct VirtualControllerView: View {
         .overlay { FloatingStickZones() }
         .environment(\.padSlot, layout)
         .environment(\.padArea, padSize)
-        .onGeometryChange(for: CGSize.self) { $0.size } action: { padSize = $0 }
+        .compatOnGeometryChange(for: CGSize.self) { $0.size } action: { padSize = $0 }
         .onBookFoldChange { bookFold = $0 }
         .coordinateSpace(.named(Self.space))
         .background { PadTouchSurface() }
@@ -189,17 +189,17 @@ struct VirtualControllerView: View {
         .onPreferenceChange(PadMotionFrames.self) { frames in
             MainActor.assumeIsolated { PadTouches.shared.layoutMotions(frames) }
         }
-        .onChange(of: layout.split) { _, _ in
+        .compatOnChange(of: layout.split) { _, _ in
             PadTouches.shared.layout(PadTouches.shared.frames, clusters: Self.clusters(layout))
         }
         .onPreferenceChange(PadPieceFrames.self) { frames in
             MainActor.assumeIsolated { editor?.frames = frames }
         }
-        .onChange(of: slot, initial: true) { _, slot in editor?.slot = slot }
-        .onChange(of: padSize, initial: true) { _, size in editor?.area = size }
-        .onChange(of: bookFold, initial: true) { _, fold in editor?.fold = fold }
+        .compatOnChange(of: slot, initial: true) { _, slot in editor?.slot = slot }
+        .compatOnChange(of: padSize, initial: true) { _, size in editor?.area = size }
+        .compatOnChange(of: bookFold, initial: true) { _, fold in editor?.fold = fold }
         // Leaving the active state or hiding the pad lifts every finger, so nothing stays held.
-        .onChange(of: scenePhase) { _, phase in
+        .compatOnChange(of: scenePhase) { _, phase in
             if phase != .active { PadTouches.shared.liftAll() }
         }
         .onDisappear { PadTouches.shared.liftAll() }
@@ -305,12 +305,51 @@ extension PadPiece {
     }
 }
 
+private struct PadSlotEnvironmentKey: EnvironmentKey {
+    static let defaultValue = PadSlotLayout()
+}
+
+private struct PadAreaEnvironmentKey: EnvironmentKey {
+    static let defaultValue = CGSize.zero
+}
+
+private struct PadEditorEnvironmentKey: EnvironmentKey {
+    static let defaultValue: PadEditor? = nil
+}
+
+private struct PadPieceOpacityEnvironmentKey: EnvironmentKey {
+    static let defaultValue: CGFloat = 1
+}
+
+private struct PadTouchScaleEnvironmentKey: EnvironmentKey {
+    static let defaultValue: CGFloat = 1
+}
+
 extension EnvironmentValues {
-    @Entry var padSlot = PadSlotLayout()
-    @Entry var padArea = CGSize.zero
-    @Entry var padEditor: PadEditor?
-    @Entry var padPieceOpacity: CGFloat = 1
-    @Entry var padTouchScale: CGFloat = 1
+    var padSlot: PadSlotLayout {
+        get { self[PadSlotEnvironmentKey.self] }
+        set { self[PadSlotEnvironmentKey.self] = newValue }
+    }
+
+    var padArea: CGSize {
+        get { self[PadAreaEnvironmentKey.self] }
+        set { self[PadAreaEnvironmentKey.self] = newValue }
+    }
+
+    var padEditor: PadEditor? {
+        get { self[PadEditorEnvironmentKey.self] }
+        set { self[PadEditorEnvironmentKey.self] = newValue }
+    }
+
+    var padPieceOpacity: CGFloat {
+        get { self[PadPieceOpacityEnvironmentKey.self] }
+        set { self[PadPieceOpacityEnvironmentKey.self] = newValue }
+    }
+
+    var padTouchScale: CGFloat {
+        get { self[PadTouchScaleEnvironmentKey.self] }
+        set { self[PadTouchScaleEnvironmentKey.self] = newValue }
+    }
 }
 
 // Draws one piece where its layout puts it. Its layout frame stays the default one, so the rest of the pad never moves.
@@ -362,7 +401,7 @@ private struct PadPieceView<Content: View>: View {
             .transformPreference(PadStickFrames.self) { if placement.hidden { $0 = [:] } }
             .transformPreference(PadMotionFrames.self) { if placement.hidden { $0 = [:] } }
             .offset(offset(placement))
-            .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(VirtualControllerView.space)) } action: { home = $0 }
+            .compatOnGeometryChange(for: CGRect.self) { $0.frame(in: .named(VirtualControllerView.space)) } action: { home = $0 }
     }
 
     private func offset(_ placement: PadPlacement) -> CGSize {
@@ -374,30 +413,30 @@ private struct PadPieceView<Content: View>: View {
 }
 
 // One instance, because one pad is on screen at a time.
-@MainActor @Observable final class PadTouches {
+@MainActor final class PadTouches: ObservableObject {
     static let shared = PadTouches()
 
     // What the press highlight draws.
-    private(set) var held: Set<Rpcs3PadButton> = []
+    @Published private(set) var held: Set<Rpcs3PadButton> = []
     // Observed, so a floating stick's zone redraws its cut-outs when a button moves.
-    private(set) var frames: [Rpcs3PadButton: CGRect] = [:]
-    @ObservationIgnored private var tracker = PadTouchTracker<ObjectIdentifier, Rpcs3PadButton>()
+    @Published private(set) var frames: [Rpcs3PadButton: CGRect] = [:]
+    private var tracker = PadTouchTracker<ObjectIdentifier, Rpcs3PadButton>()
     // Motion pieces play a motion instead of pressing a button, so they keep a tracker of their own.
-    private(set) var heldMotions: Set<MotionGesture> = []
-    @ObservationIgnored private var motionTracker = PadTouchTracker<ObjectIdentifier, MotionGesture>()
-    @ObservationIgnored private let haptic = UIImpactFeedbackGenerator(style: .light)
-    @ObservationIgnored private var aiming = Set<ObjectIdentifier>()
+    @Published private(set) var heldMotions: Set<MotionGesture> = []
+    private var motionTracker = PadTouchTracker<ObjectIdentifier, MotionGesture>()
+    private let haptic = UIImpactFeedbackGenerator(style: .light)
+    private var aiming = Set<ObjectIdentifier>()
     // With the menu button hidden, a long press on PS opens the menu and a short one is still the game's PS press.
-    @ObservationIgnored private var psHold = PadHoldButton<Rpcs3PadButton>(key: .PS)
-    @ObservationIgnored private var psTimer: Task<Void, Never>?
-    @ObservationIgnored var onMenuHold: (() -> Void)?
+    private var psHold = PadHoldButton<Rpcs3PadButton>(key: .PS)
+    private var psTimer: Task<Void, Never>?
+    var onMenuHold: (() -> Void)?
 
     // The sticks' frames, so a finger on one never aims.
-    var sticks: [Bool: CGRect] = [:]
+    @Published var sticks: [Bool: CGRect] = [:]
     // Try mode in the layout editor: presses light up and reach nothing.
-    @ObservationIgnored var muted = false
+    var muted = false
     // Sticks held off centre in try mode, by left, for the editor's readout.
-    var heldSticks: Set<Bool> = []
+    @Published var heldSticks: Set<Bool> = []
 
     private init() {}
 
@@ -505,7 +544,7 @@ private struct PadPieceView<Content: View>: View {
             tapPS()
         } else if psHold.waiting, !wasWaiting {
             psTimer = Task { [weak self] in
-                try? await Task.sleep(for: .milliseconds(800))
+                try? await sleepCompat(for: .milliseconds(800))
                 guard !Task.isCancelled, let self, self.psHold.expire() else { return }
                 self.onMenuHold?()
             }
@@ -517,7 +556,7 @@ private struct PadPieceView<Content: View>: View {
         PadSnapshot.shared.set(.PS, pressed: true)
         PadSnapshot.shared.send(source: .touch)
         Task {
-            try? await Task.sleep(for: .milliseconds(60))
+            try? await sleepCompat(for: .milliseconds(60))
             PadSnapshot.shared.set(.PS, pressed: false)
             PadSnapshot.shared.send(source: .touch)
         }
@@ -816,7 +855,7 @@ private struct PadStick: View {
                     travelled = 0
                 }
         )
-        .onChange(of: touching) { _, down in
+        .compatOnChange(of: touching) { _, down in
             // A new touch starts its own click measure; a reset (end or cancel) centres the stick.
             if down {
                 travelled = 0
@@ -861,14 +900,14 @@ private struct PadStick: View {
 }
 
 // Where a floating stick sits while a thumb holds it, and how far its knob is pushed, by left.
-@MainActor @Observable final class FloatingSticks {
+@MainActor final class FloatingSticks: ObservableObject {
     struct Held {
         var centre: CGPoint
         var knob: CGSize
     }
 
     static let shared = FloatingSticks()
-    var held: [Bool: Held] = [:]
+    @Published var held: [Bool: Held] = [:]
 }
 
 // A floating stick's zone takes a thumb anywhere in it, except on a button, which keeps its own touches.
@@ -919,7 +958,7 @@ private struct FloatingStickZone: View {
                     }
             )
             // A lift or a cancel sends the stick home and centres it.
-            .onChange(of: touching) { _, down in
+            .compatOnChange(of: touching) { _, down in
                 guard !down else { return }
                 FloatingSticks.shared.held[left] = nil
                 PadStick.send(left: left, .zero, radius: (PadTouches.shared.sticks[left]?.width ?? VirtualControllerView.stick.width) / 2)

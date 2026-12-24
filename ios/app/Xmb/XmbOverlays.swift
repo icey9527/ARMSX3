@@ -6,7 +6,7 @@ import UniformTypeIdentifiers
 
 /// The one Files picker, for whatever `host.picking` asks.
 struct XmbPicker: View {
-    let host: XmbHost
+    @ObservedObject var host: XmbHost
 
     var body: some View {
         // The picker clears `picking` as it closes, so what it was for is read from `picked`.
@@ -44,7 +44,7 @@ struct XmbPicker: View {
 
 /// The XMB's own panels over its columns: Now Playing, a picture, text to read, the notices, the keyboard and a video.
 struct XmbOverlays: View {
-    let host: XmbHost
+    @ObservedObject var host: XmbHost
     /// Over a game the game screen draws the notices, and no video plays.
     var overGame = false
 

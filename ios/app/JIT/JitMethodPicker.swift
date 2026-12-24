@@ -3,7 +3,7 @@
 import SwiftUI
 
 struct JitMethodPicker: View {
-    let model: JitDeviceModel
+    @ObservedObject var model: JitDeviceModel
     var controller = SettingsControllerContext()
     let onDone: @MainActor () -> Void
 

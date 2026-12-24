@@ -1,17 +1,16 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // The Portal sheet. Touch only, because Load from Files opens the system picker; no file name is logged.
 
-import Observation
 import SwiftUI
 import UniformTypeIdentifiers
 
-@MainActor @Observable final class PortalSheetModel {
+@MainActor final class PortalSheetModel: ObservableObject {
     // The portal shown, by PortalStore.Portal id.
-    var portalID = 0 {
+    @Published var portalID = 0 {
         didSet { Task { await refresh() } }
     }
     // "Unknown figure" when no table holds its ID, nil when the slot is empty.
-    private(set) var names: [String?] = []
+    @Published private(set) var names: [String?] = []
     var loaded: [Bool] { names.map { $0 != nil } }
     let documents: URL
 
@@ -95,18 +94,18 @@ import UniformTypeIdentifiers
 
 struct PortalSheet: View {
     let onDone: () -> Void
-    @State private var model: PortalSheetModel
+    @StateObject private var model: PortalSheetModel
     @State private var pickingSlot: Int?
     @State private var creating: CreateTarget?
     @State private var failure: String?
 
     init(model: PortalSheetModel = PortalSheetModel(), onDone: @escaping () -> Void) {
-        _model = State(initialValue: model)
+        _model = StateObject(wrappedValue: model)
         self.onDone = onDone
     }
 
     var body: some View {
-        NavigationStack {
+        CompatNavigationStack {
             List {
                 Section {
                     Picker("Portal", selection: $model.portalID) {
@@ -199,7 +198,7 @@ struct CreateFigureList: View {
     var body: some View {
         let all = Array(PortalNames.creatable(portal: portal.id).enumerated())
         let shown = search.isEmpty ? all : all.filter { $0.element.name.localizedCaseInsensitiveContains(search) }
-        NavigationStack {
+        CompatNavigationStack {
             List(shown, id: \.offset) { row in
                 Button(row.element.name) { onPick(row.element) }
             }

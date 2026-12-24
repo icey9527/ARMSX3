@@ -9,7 +9,7 @@ struct UpdatesPill: View {
     let openSheet: () -> Void
     /// A phone as narrow as an iPhone SE, where 160 points would push Add into the toolbar's overflow.
     var narrow = false
-    private var store: UpdateStore { UpdateStore.shared }
+    @ObservedObject private var store = UpdateStore.shared
 
     var body: some View {
         if let text = store.pillText {

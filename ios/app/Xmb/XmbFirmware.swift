@@ -25,25 +25,25 @@ enum XmbRco {
 /// icons and words in explore_category_<category>.rco, shared words in explore_plugin_full.rco, the system sounds in
 /// system_plugin.rco, the in-game menu's words in impose_plugin.rco. Fonts are dev_flash/data/font/SCE-PS3-*.TTF. Without
 /// firmware every lookup answers nil. A PS3 theme in use (XmbTheme) has its icons and sounds go first.
-@MainActor @Observable final class XmbFirmware {
+@MainActor final class XmbFirmware: ObservableObject {
     static let shared = XmbFirmware()
 
     /// Bumped when the firmware is found or reloaded, so views read icons and words again.
-    private(set) var generation = 0
-    private(set) var present = false
-    private(set) var fontName: String?
+    @Published private(set) var generation = 0
+    @Published private(set) var present = false
+    @Published private(set) var fontName: String?
     /// The firmware's Latin2, Japanese, Korean and Chinese fonts behind Rodin, as Android chains them.
-    private(set) var fallbackFontNames: [String] = []
+    @Published private(set) var fallbackFontNames: [String] = []
 
-    private var words: [String: [String: String]] = [:]
-    private var sounds: [XmbSound: URL] = [:]
+    @Published private var words: [String: [String: String]] = [:]
+    @Published private var sounds: [XmbSound: URL] = [:]
     // Caches filled while views draw, so reading them must not count as a change.
-    @ObservationIgnored private var containers: [String: Rco] = [:]
-    @ObservationIgnored private var images: [String: UIImage] = [:]
-    @ObservationIgnored private var missing: Set<String> = []
-    @ObservationIgnored private var players: [AVAudioPlayer] = []
-    @ObservationIgnored private var fonts: [CGFloat: Font] = [:]
-    @ObservationIgnored private var loading = false
+    private var containers: [String: Rco] = [:]
+    private var images: [String: UIImage] = [:]
+    private var missing: Set<String> = []
+    private var players: [AVAudioPlayer] = []
+    private var fonts: [CGFloat: Font] = [:]
+    private var loading = false
 
     /// The words the XMB shows come from these, as on Android.
     nonisolated private static let wordSources = ["xmb_ingame", "explore_plugin_full", "explore_category_sysconf", "explore_category_game",

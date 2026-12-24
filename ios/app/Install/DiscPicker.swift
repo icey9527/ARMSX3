@@ -28,7 +28,7 @@ struct DiscPicker: View {
     }
 
     var body: some View {
-        NavigationStack {
+        CompatNavigationStack {
             List {
                 if !discs.isEmpty {
                     Section("Library") {

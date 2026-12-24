@@ -50,16 +50,16 @@ struct UpdateVersionSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
-    private var store: UpdateStore { UpdateStore.shared }
+    @ObservedObject private var store = UpdateStore.shared
 
     var body: some View {
         if pushed {
             content
         } else {
-            NavigationStack {
+            CompatNavigationStack {
                 content
                     .toolbar {
-                        ToolbarItem(placement: .topBarLeading) {
+                        ToolbarItem(placement: .navigationBarLeading) {
                             Button("Done") { dismiss() }
                                 .controllerAccessibilityActionTarget(id: "updates.sheet.done", label: String(localized: "Done")) {
                                     dismiss()
@@ -67,7 +67,7 @@ struct UpdateVersionSheet: View {
                         }
                     }
             }
-            .presentationDetents([.medium, .large])
+            .compatPresentationDetents([.medium, .large])
             .preferredColorScheme(.dark)
         }
     }
@@ -98,10 +98,10 @@ struct UpdateVersionSheet: View {
         let first = rows.first { $0.chain != nil }?.target
         return Form {
             Section {
-                LabeledContent("Title ID") {
+                CompatLabeledContent("Title ID") {
                     Text(serial).monospacedDigit().foregroundStyle(OverlayTheme.textSecondary)
                 }
-                LabeledContent("Installed") {
+                CompatLabeledContent("Installed") {
                     if let have = state?.installedVersion {
                         Text(InstalledTitle.shortVersion(have)).monospacedDigit().foregroundStyle(OverlayTheme.textSecondary)
                     } else {
@@ -133,7 +133,7 @@ struct UpdateVersionSheet: View {
                 }
             }
         }
-        .scrollContentBackground(.hidden)
+        .compatScrollContentBackgroundHidden()
         .background(OverlayFrostBackground().ignoresSafeArea())
         .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
@@ -167,11 +167,11 @@ struct UpdateVersionSheet: View {
             let state = store.rowState(serial)
             // Two buttons don't fit beside the reason, so a stopped job puts them under it.
             let layout = dynamicTypeSize.isAccessibilitySize || job.isStopped
-                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
-                : AnyLayout(HStackLayout(spacing: 12))
+                ? CompatAnyLayout.vertical(spacing: 8)
+                : CompatAnyLayout.horizontal(spacing: 12)
             let buttons = dynamicTypeSize.isAccessibilitySize
-                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
-                : AnyLayout(HStackLayout(spacing: 8))
+                ? CompatAnyLayout.vertical(spacing: 8)
+                : CompatAnyLayout.horizontal(spacing: 8)
             layout {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(UpdateText.line(state))
@@ -190,14 +190,14 @@ struct UpdateVersionSheet: View {
                     buttons {
                         Button("Try Again") { tryAgain() }
                             .buttonStyle(.bordered)
-                            .buttonBorderShape(.capsule)
+                            .compatButtonBorderShape(.capsule)
                             .controllerAccessibilityActionTarget(id: "updates.sheet.status", label: String(localized: "Try Again")) {
                                 tryAgain()
                             }
                         // A retry that can't succeed, like a package Sony took down, would otherwise lock this sheet.
                         Button("Cancel") { store.cancel(serial) }
                             .buttonStyle(.bordered)
-                            .buttonBorderShape(.capsule)
+                            .compatButtonBorderShape(.capsule)
                             .tint(OverlayTheme.textSecondary)
                             .accessibilityHint(String(localized: "Packages already installed stay."))
                             .controllerAccessibilityActionTarget(id: "updates.sheet.status.cancel", label: String(localized: "Cancel")) {
@@ -207,7 +207,7 @@ struct UpdateVersionSheet: View {
                 } else if job.installing == nil {
                     Button("Cancel") { store.cancel(serial) }
                         .buttonStyle(.bordered)
-                        .buttonBorderShape(.capsule)
+                        .compatButtonBorderShape(.capsule)
                         .tint(OverlayTheme.textSecondary)
                         .controllerAccessibilityActionTarget(id: "updates.sheet.status", label: String(localized: "Cancel")) {
                             store.cancel(serial)
@@ -342,7 +342,7 @@ struct UpdateVersionSheet: View {
             return
         }
         removeFailure = nil
-        AccessibilityNotification.Announcement(String(localized: "Update removed.")).post()
+        compatAccessibilityAnnouncement(String(localized: "Update removed."))
     }
 }
 
@@ -361,7 +361,7 @@ struct UpdateConfirmSheet: View {
         let removesDLC = request.isRollback && request.dlc
         let browsing = EmulatorSession.shared.browsing
         let go = goLabel(onMobileData: onMobileData)
-        NavigationStack {
+        CompatNavigationStack {
             Form {
                 Section {
                     if request.isAll {
@@ -414,7 +414,7 @@ struct UpdateConfirmSheet: View {
                         }
                 }
             }
-            .scrollContentBackground(.hidden)
+            .compatScrollContentBackgroundHidden()
             .background(OverlayFrostBackground().ignoresSafeArea())
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
@@ -425,7 +425,7 @@ struct UpdateConfirmSheet: View {
                                                    : "updates.confirm.go")
             .onAppear { _ = controllerInput?.requestNavigationSessionEntry(preferLast: false, matchingScopePrefix: "updates.sheet.confirm") }
         }
-        .presentationDetents([.medium])
+        .compatPresentationDetents([.medium])
         .preferredColorScheme(.dark)
     }
 
@@ -485,9 +485,9 @@ struct UpdateTitleSheet: View {
 
     var body: some View {
         let layout = dynamicTypeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
-            : AnyLayout(HStackLayout(spacing: 8))
-        NavigationStack {
+            ? CompatAnyLayout.vertical(spacing: 4)
+            : CompatAnyLayout.horizontal(spacing: 8)
+        CompatNavigationStack {
             Form {
                 Section {
                     layout {
@@ -521,22 +521,22 @@ struct UpdateTitleSheet: View {
                                                              action: check)
                 }
             }
-            .scrollContentBackground(.hidden)
+            .compatScrollContentBackgroundHidden()
             .background(OverlayFrostBackground().ignoresSafeArea())
             .navigationTitle("Check a Title")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
+                ToolbarItem(placement: .navigationBarLeading) {
                     Button("Done") { dismiss() }
                         .controllerAccessibilityActionTarget(id: "updates.sheet.done", label: String(localized: "Done")) {
                             dismiss()
                         }
                 }
             }
-            .navigationDestination(item: $checked) { id in
+            .compatNavigationDestination(item: $checked) { id in
                 UpdateVersionSheet(serial: id, name: id, controllerInput: controllerInput, pushed: true)
             }
-            .onChange(of: text) { _, typed in
+            .compatOnChange(of: text) { _, typed in
                 // Upper-cased as typed, letters and digits only, nine at most.
                 let kept = String(typed.uppercased().filter { $0.isASCII && ($0.isLetter || $0.isNumber) }.prefix(9))
                 if kept != typed { text = kept }
@@ -551,7 +551,7 @@ struct UpdateTitleSheet: View {
                                                preferredInitialFocusLabel: "updates.manual.field")
             .onAppear { _ = controllerInput?.requestNavigationSessionEntry(preferLast: false, matchingScopePrefix: "updates.sheet.manual") }
         }
-        .presentationDetents([.medium])
+        .compatPresentationDetents([.medium])
         .preferredColorScheme(.dark)
     }
 

@@ -24,7 +24,7 @@ struct SaveStatesPanel: View {
     @State private var nameText = ""
     // Bumped after a rename, so the rows read the metadata store again.
     @State private var renamed = 0
-    private var settings: SettingsStore { SettingsStore.shared }
+    @ObservedObject private var settings = SettingsStore.shared
 
     private var rows: [SaveStateSlot] {
         _ = renamed

@@ -2,10 +2,9 @@
 // ARMSX3's release notes from GitHub for the XMB's What's new, ported from Android's News.kt and XmbNews in XmbInfo.kt.
 
 import Foundation
-import Observation
 
 /// What's new: ARMSX3's releases, newest first. Nil until the first read, empty when nothing could be read.
-@MainActor @Observable final class XmbNews {
+@MainActor final class XmbNews: ObservableObject {
     static let shared = XmbNews()
 
     struct Item: Equatable {
@@ -33,9 +32,9 @@ import Observation
         URL(string: "https://github.com/\(login).png?size=96")
     }
 
-    private(set) var items: [Item]?
-    @ObservationIgnored private var wasOpen = false
-    @ObservationIgnored private var fetching = false
+    @Published private(set) var items: [Item]?
+    private var wasOpen = false
+    private var fetching = false
 
     nonisolated static let releasesURL = URL(string: "https://api.github.com/repos/ARMSX2/ARMSX3/releases?per_page=20")!
     nonisolated static let cacheLifetime: TimeInterval = 6 * 60 * 60

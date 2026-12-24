@@ -75,7 +75,7 @@ struct AboutView: View {
     var body: some View {
         Form {
             Section {
-                LabeledContent("Version") { Text(verbatim: Self.appVersion) }
+                CompatLabeledContent("Version") { Text(verbatim: Self.appVersion) }
             } header: { Text("ARMSX3").overlayCaption() }
             Section {
                 if !coreLoaded {
@@ -103,7 +103,7 @@ struct AboutView: View {
                 }
             } header: { Text("Third-party notices").overlayCaption() }
         }
-        .scrollContentBackground(.hidden)
+        .compatScrollContentBackgroundHidden()
         .background(OverlayFrostBackground().ignoresSafeArea())
         // Dark like every other Settings pane, whatever the system appearance.
         .environment(\.colorScheme, .dark)

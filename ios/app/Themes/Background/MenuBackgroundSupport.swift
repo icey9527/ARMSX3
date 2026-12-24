@@ -113,12 +113,12 @@ final class PersistentMenuBackgroundHost: ObservableObject {
         // warm-up interval.
         inactiveSnapshotOpacity = 1
         snapshotReleaseTask = Task { @MainActor [weak self] in
-            try? await Task.sleep(for: .milliseconds(180))
+            try? await sleepCompat(for: .milliseconds(180))
             guard !Task.isCancelled else { return }
             withAnimation(.easeInOut(duration: 0.36)) {
                 self?.inactiveSnapshotOpacity = 0
             }
-            try? await Task.sleep(for: .milliseconds(360))
+            try? await sleepCompat(for: .milliseconds(360))
             guard !Task.isCancelled else { return }
             self?.inactiveSnapshot = nil
             self?.snapshotReleaseTask = nil
@@ -470,7 +470,7 @@ struct SettingsValueStepButtons: View {
                 .contentShape(Circle())
         }
         .buttonStyle(.bordered)
-        .buttonBorderShape(.circle)
+        .compatButtonBorderShape(.circle)
         .disabled(!isEnabled)
         .accessibilityLabel(accessibilityLabel)
     }

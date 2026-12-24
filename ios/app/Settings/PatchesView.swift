@@ -92,7 +92,7 @@ struct PatchesView: View {
     }
 
     var body: some View {
-        NavigationStack {
+        CompatNavigationStack {
             List {
                 if loaded && rows.isEmpty {
                     Section {
@@ -136,13 +136,13 @@ struct PatchesView: View {
                 }
             }
             // The app's dark background, as the other sheets draw it, not the list's plain black.
-            .scrollContentBackground(.hidden)
+            .compatScrollContentBackgroundHidden()
             .background(OverlayFrostBackground().ignoresSafeArea())
             .navigationTitle(Text(verbatim: title))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) { Button("Done") { dismiss() } }
-                if busy { ToolbarItem(placement: .topBarTrailing) { ProgressView() } }
+                ToolbarItem(placement: .navigationBarLeading) { Button("Done") { dismiss() } }
+                if busy { ToolbarItem(placement: .navigationBarTrailing) { ProgressView() } }
             }
             .fileImporter(isPresented: $importing, allowedContentTypes: Self.patchTypes) { result in
                 if case .success(let url) = result { importFile(url) }

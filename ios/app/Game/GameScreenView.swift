@@ -84,7 +84,7 @@ struct GameScreenView: View {
     @State private var rpcnReturnSince = Date()
     @State private var rpcnDrop = RpcnSession.DropWatch()
 
-    private var session: EmulatorSession { EmulatorSession.shared }
+    @ObservedObject private var session = EmulatorSession.shared
 
     // The savestate-epoch smoke scene reads this.
     static var oldSessionNotes = 0
@@ -216,15 +216,15 @@ struct GameScreenView: View {
             .sheet(item: $report) { ProblemReportView(session: $0.session, serial: $0.serial) }
             // Back at the pane's root and Done close the sheet; the menu stays open beneath.
             .sheet(item: $controllersSheet) { request in
-                NavigationStack {
+                CompatNavigationStack {
                     ControllersPaneView(path: .constant([]),
                                         controller: SettingsControllerContext(input: controllerInput,
                                                                               onCloseHost: { controllersSheet = nil; return true }),
                                         model: ControllersModel(serial: request.serial, scope: .game))
-                        .toolbar { ToolbarItem(placement: .topBarLeading) { Button("Done") { controllersSheet = nil } } }
+                        .toolbar { ToolbarItem(placement: .navigationBarLeading) { Button("Done") { controllersSheet = nil } } }
                 }
                 .background(OverlayFrostBackground().ignoresSafeArea())
-                .presentationDetents([.large])
+                .compatPresentationDetents([.large])
                 .preferredColorScheme(.dark)
             }
             // Photos is asked only from this button, for add-only access.
@@ -259,14 +259,14 @@ struct GameScreenView: View {
             }
             // The menu stays open beneath, so the game stays paused.
             .sheet(item: $jitDeviceSheet) { _ in
-                NavigationStack {
+                CompatNavigationStack {
                     JitDevicePane(host: .inGame,
                                   controller: SettingsControllerContext(input: controllerInput),
                                   onBack: { jitDeviceSheet = nil; return true })
-                        .toolbar { ToolbarItem(placement: .topBarLeading) { Button("Done") { jitDeviceSheet = nil } } }
+                        .toolbar { ToolbarItem(placement: .navigationBarLeading) { Button("Done") { jitDeviceSheet = nil } } }
                 }
                 .background(OverlayFrostBackground().ignoresSafeArea())
-                .presentationDetents([.large])
+                .compatPresentationDetents([.large])
                 .preferredColorScheme(.dark)
             }
             .sheet(isPresented: $discPicker) {
@@ -283,14 +283,14 @@ struct GameScreenView: View {
                 PadTouches.shared.onMenuHold = { if !menuOpen { setMenu(open: true) } }
                 restartFade()
             }
-            .onChange(of: menuOpen) { restartFade() }
-            .onChange(of: SettingsStore.shared.menuButtonVisibility) { restartFade() }
-            .onChange(of: controllerInput?.latestQuickPauseRequest) { _, request in
+            .compatOnChange(of: menuOpen) { restartFade() }
+            .compatOnChange(of: SettingsStore.shared.menuButtonVisibility) { restartFade() }
+            .compatOnChange(of: controllerInput?.latestQuickPauseRequest) { _, request in
                 guard request != nil, chordsReady, !menuOpen else { return }
                 setMenu(open: true)
             }
             // Every arm prints the action's raw name, a word and never a value.
-            .onChange(of: controllerInput?.latestEmulationShortcutRequest) { _, request in
+            .compatOnChange(of: controllerInput?.latestEmulationShortcutRequest) { _, request in
                 guard let request, chordsReady, !menuOpen else { return }
                 switch request.shortcut {
                 case .saveLastState:
@@ -336,7 +336,7 @@ struct GameScreenView: View {
             // A full phone ends the game without a word, so the banner comes first and repeats while space stays low.
             .task { await watchStorage() }
             // A controller does not reset the idle timer, so the phone would lock mid-game.
-            .onChange(of: bootStatus == 0 && !stopping && !menuOpen && scenePhase == .active, initial: true) { _, awake in
+            .compatOnChange(of: bootStatus == 0 && !stopping && !menuOpen && scenePhase == .active, initial: true) { _, awake in
                 UIApplication.shared.isIdleTimerDisabled = awake
             }
             .onAppear { XmbInGame.shared.screenUp = true }
@@ -370,19 +370,19 @@ struct GameScreenView: View {
                 controllerConnected = GamepadPoller.playerOneHasController
             }
             // A restarted game has a new video provider that holds no recording, so the file is finished first.
-            .onChange(of: session.state == EmulatorSession.stateStopped || session.restartPending) { _, ended in
+            .compatOnChange(of: session.state == EmulatorSession.stateStopped || session.restartPending) { _, ended in
                 if ended { stopRecordingAutomatically() }
             }
             // In XMB mode a halt is also the console's error dialog, in the XMB over the stopped game; the banner keeps Close ARMSX3.
-            .onChange(of: stopStatus) { _, status in
+            .compatOnChange(of: stopStatus) { _, status in
                 guard SettingsStore.shared.xmbMode, let status, XmbInGame.shared.gameError(status, jitReason: session.jitReason) else { return }
                 showMenu(true)
             }
-            .onChange(of: showPad) { _, shown in
+            .compatOnChange(of: showPad) { _, shown in
                 if !shown { PadSnapshot.shared.reset() }
             }
             // Leaving the active state releases every button once, so the deactivation pause never freezes one held.
-            .onChange(of: scenePhase) { _, phase in
+            .compatOnChange(of: scenePhase) { _, phase in
                 // iOS reclaiming a backgrounded game is not a crash, so the session says background and the log reaches disk.
                 if bootStatus == 0, !stopping {
                     if phase == .background {
@@ -487,7 +487,7 @@ struct GameScreenView: View {
         menuButtonFaded = false
         guard SettingsStore.shared.menuButtonVisibility == .fadeWhenIdle, !menuOpen else { return }
         fadeTimer = Task {
-            try? await Task.sleep(for: .seconds(3))
+            try? await sleepCompat(for: .seconds(3))
             guard !Task.isCancelled else { return }
             if reduceMotion { menuButtonFaded = true } else { withAnimation(.easeOut(duration: 0.4)) { menuButtonFaded = true } }
         }
@@ -549,7 +549,7 @@ struct GameScreenView: View {
                             AimFeed.shared.pen(true, from: .screen)
                         }
                     })
-                .onChange(of: aimHeld) { _, held in
+                .compatOnChange(of: aimHeld) { _, held in
                     if !held { AimFeed.shared.pen(false, from: .screen) }
                 }
                 // An iPad mouse without pointer lock aims where its pointer is, so a click never jumps the aim.
@@ -559,7 +559,7 @@ struct GameScreenView: View {
                     }
                 }
                 .onAppear { AimFeed.shared.imageRect = AimFeed.imageRect(in: frame) }
-                .onChange(of: frame) { _, now in AimFeed.shared.imageRect = AimFeed.imageRect(in: now) }
+                .compatOnChange(of: frame) { _, now in AimFeed.shared.imageRect = AimFeed.imageRect(in: now) }
         }
         .ignoresSafeArea()
     }
@@ -663,7 +663,7 @@ struct GameScreenView: View {
 
     private func rpcnBanner(_ text: String, seconds: Double) {
         shotBanner.present(text, displayDuration: seconds)
-        AccessibilityNotification.Announcement(text).post()
+        compatAccessibilityAnnouncement(text)
     }
 
     // The read never creates a client and never waits behind a sign-in.
@@ -719,12 +719,12 @@ struct GameScreenView: View {
                     sinceWarned = 0
                     let text = String(localized: "Storage is almost full. Free some space or the game may close.")
                     shotBanner.present(text, displayDuration: 6)
-                    AccessibilityNotification.Announcement(text).post()
+                    compatAccessibilityAnnouncement(text)
                 }
             } else {
                 sinceWarned = repeatEvery
             }
-            try? await Task.sleep(for: .seconds(10))
+            try? await sleepCompat(for: .seconds(10))
         }
     }
 
@@ -903,7 +903,7 @@ struct GameScreenView: View {
         while polls < 40 {
             await session.refreshState()
             if session.state == EmulatorSession.stateRunning { break }
-            try? await Task.sleep(for: .milliseconds(50))
+            try? await sleepCompat(for: .milliseconds(50))
             polls += 1
         }
     }

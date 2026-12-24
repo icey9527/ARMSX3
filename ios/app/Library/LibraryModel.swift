@@ -2,9 +2,8 @@
 // The library: the cache at once, then prepare, resolve bookmarks, register, scan, save. A non-zero status is an error.
 
 import Foundation
-import Observation
 
-@MainActor @Observable final class LibraryModel {
+@MainActor final class LibraryModel: ObservableObject {
     enum Phase: Equatable { case loading, ready, error(Int) }
 
     struct FolderRow: Identifiable {
@@ -22,18 +21,18 @@ import Observation
             .appendingPathComponent("armsx3", isDirectory: true)
     }
 
-    private(set) var entries: [LibraryCache.Entry] = []
-    private(set) var phase: Phase = .loading
-    private(set) var favourites: Set<String>
-    private(set) var hidden: Set<String>
-    private(set) var folders: [FolderRow] = []
+    @Published private(set) var entries: [LibraryCache.Entry] = []
+    @Published private(set) var phase: Phase = .loading
+    @Published private(set) var favourites: Set<String>
+    @Published private(set) var hidden: Set<String>
+    @Published private(set) var folders: [FolderRow] = []
 
     // Only scanned façade objects can boot; a cached entry becomes playable once the scan behind it lands.
-    private var live: [String: Rpcs3GameEntry] = [:]
-    private var started = false
+    @Published private var live: [String: Rpcs3GameEntry] = [:]
+    @Published private var started = false
     // Each refresh takes a generation and writes nothing after an await once a newer one exists, so the newest scan wins.
-    private var refreshGeneration = 0
-    private var lastSave: Task<Int, Never>?
+    @Published private var refreshGeneration = 0
+    @Published private var lastSave: Task<Int, Never>?
     private let cache: LibraryCache
     private let store: BookmarkStore
     private let defaults: UserDefaults

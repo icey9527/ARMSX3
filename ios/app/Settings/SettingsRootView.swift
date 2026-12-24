@@ -16,19 +16,19 @@ extension SettingsPaneKind {
     static let rootPanes = emulationPanes + controlPanes + managePanes
 }
 
-@MainActor @Observable final class SettingsScreenModel {
+@MainActor final class SettingsScreenModel: ObservableObject {
     let serial: String?
     let gameTitle: String
-    var scope: SettingsScope
+    @Published var scope: SettingsScope
     let fromGameHost: Bool
-    var gameRunning: Bool
+    @Published var gameRunning: Bool
     let help: SettingsHelp?
-    private(set) var dump: SettingsDump?
-    private(set) var loading = false
+    @Published private(set) var dump: SettingsDump?
+    @Published private(set) var loading = false
     // Nil while the tree is good.
-    private(set) var failureStatus: Int?
+    @Published private(set) var failureStatus: Int?
     // The hosts show it as an alert.
-    var failure: SettingsFailure?
+    @Published var failure: SettingsFailure?
 
     // A UI preference in SettingsStore, never a core key.
     var showAdvanced: Bool {
@@ -238,7 +238,7 @@ struct SettingsPage<Content: View>: View {
 }
 
 struct SettingsScreen: View {
-    let model: SettingsScreenModel
+    @ObservedObject var model: SettingsScreenModel
     @Binding var path: [SettingsPane]
     var controller = SettingsControllerContext()
     @State var query = ""
@@ -256,45 +256,6 @@ struct SettingsScreen: View {
             }
         }
         .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search settings")
-        .navigationDestination(for: SettingsPane.self) { pane in
-            Group {
-                if pane == .presets {
-                    PresetsView(settings: model, path: $path, controller: controller)
-                } else if pane == .controllers {
-                    ControllersPaneView(path: $path, controller: controller)
-                } else if pane == .hotkeys {
-                    HotkeysView(path: $path, controller: controller)
-                } else if pane == .shaders {
-                    ShadersPaneView(path: $path, controller: controller)
-                } else if pane == .skins {
-                    SkinsPaneView(path: $path, controller: controller)
-                } else if pane == .sounds {
-                    SoundsPane(path: $path, controller: controller)
-                } else if pane == .background {
-                    BackgroundPaneView(path: $path, controller: controller)
-                } else if pane == .backup {
-                    BackupPaneView(path: $path, controller: controller)
-                } else if pane == .jitDevice {
-                    JitDevicePane(host: .settings, controller: controller,
-                                  onBack: { if !path.isEmpty { path.removeLast() }; return true })
-                } else if pane == .rpcn {
-                    RpcnPane(controller: controller, onBack: { if !path.isEmpty { path.removeLast() }; return true })
-                } else if pane == .discord {
-                    DiscordPane(controller: controller, onBack: { if !path.isEmpty { path.removeLast() }; return true })
-                } else if pane == .diagnostics {
-                    DiagnosticsPane(path: $path, controller: controller)
-                } else if pane == .about {
-                    AboutView(path: $path, controller: controller)
-                } else {
-                    SettingsPaneView(pane: pane, model: model, path: $path, controller: controller)
-                }
-            }
-            .toolbar {
-                if inGameScopeBar {
-                    ToolbarItem(placement: .topBarTrailing) { SettingsScopePicker(model: model, compact: inGameScopeCompact).fixedSize() }
-                }
-            }
-        }
         .controllerAccessibilityNavigation(controllerInput: controller.input, scopeKey: "settings.root",
                                            onBack: controller.onCloseHost,
                                            onContextMenu: { id in model.resetRow(navigationID: id) },
@@ -412,7 +373,7 @@ struct SettingsRootView: View {
     let onPreviousControllerTab: @MainActor () -> Bool
     let onNextControllerTab: @MainActor () -> Bool
     let onControllerBoundary: @MainActor (MenuControllerCommand) -> Bool
-    @State private var model = SettingsScreenModel()
+    @StateObject private var model = SettingsScreenModel()
 
     init(navigationPath: Binding<[SettingsPane]>, resetToRootRequest: Int,
          onNavigationPathActivityChanged: @escaping (Bool) -> Void, controllerInput: MenuControllerInputRouter?,
@@ -428,24 +389,27 @@ struct SettingsRootView: View {
     }
 
     var body: some View {
-        NavigationStack(path: $navigationPath) {
+        CompatPathNavigationStack(path: $navigationPath) {
             SettingsScreen(model: model, path: $navigationPath,
                            controller: SettingsControllerContext(input: controllerInput, onPreviousTab: onPreviousControllerTab,
                                                                  onNextTab: onNextControllerTab, onBoundary: onControllerBoundary))
                 .navigationTitle("Settings")
                 .navigationBarTitleDisplayMode(.inline)
+        } destination: { pane in
+            SettingsPaneDestination(model: model, path: $navigationPath, controller: SettingsControllerContext(input: controllerInput, onPreviousTab: onPreviousControllerTab,
+                                                                 onNextTab: onNextControllerTab, onBoundary: onControllerBoundary), pane: pane)
         }
         .settingsFailureAlert(model)
         .preferredColorScheme(.dark)
         .task { await model.load() }
-        .onChange(of: resetToRootRequest) { navigationPath = [] }
-        .onChange(of: navigationPath.isEmpty, initial: true) { _, empty in onNavigationPathActivityChanged(!empty) }
+        .compatOnChange(of: resetToRootRequest) { navigationPath = [] }
+        .compatOnChange(of: navigationPath.isEmpty, initial: true) { _, empty in onNavigationPathActivityChanged(!empty) }
     }
 }
 
 // `compact` draws a menu for a bar too narrow for both segments beside the page's name.
 struct SettingsScopePicker: View {
-    let model: SettingsScreenModel
+    @ObservedObject var model: SettingsScreenModel
     var compact = false
 
     var body: some View {
@@ -489,7 +453,7 @@ extension EnvironmentValues {
 
 // `model` and `path` are injectable for the smoke scene; the library passes neither.
 struct GameSettingsSheet: View {
-    @State private var model: SettingsScreenModel
+    @StateObject private var model: SettingsScreenModel
     @State private var path: [SettingsPane]
     // Below about 360 points the bar has no room for both segments beside the page's name.
     @State private var narrow = false
@@ -497,7 +461,7 @@ struct GameSettingsSheet: View {
     @Environment(\.verticalSizeClass) private var verticalSizeClass
 
     init(serial: String, title: String, model: SettingsScreenModel? = nil, path: [SettingsPane] = []) {
-        _model = State(initialValue: model ?? SettingsScreenModel(serial: serial, gameTitle: title, scope: .game, fromGameHost: true))
+        _model = StateObject(wrappedValue: model ?? SettingsScreenModel(serial: serial, gameTitle: title, scope: .game, fromGameHost: true))
         _path = State(initialValue: path)
     }
 
@@ -509,22 +473,24 @@ struct GameSettingsSheet: View {
                 .padding(.horizontal)
                 .padding(.top, short ? 8 : 16)
             // Done and the scope switch share the stack's bar, so no row holds a lone button.
-            NavigationStack(path: $path) {
+            CompatPathNavigationStack(path: $path) {
                 SettingsScreen(model: model, path: $path,
                                controller: SettingsControllerContext(onCloseHost: { dismiss(); return true }))
                     .navigationBarTitleDisplayMode(.inline)
                     .toolbar {
-                        ToolbarItem(placement: .topBarLeading) { Button("Done") { dismiss() } }
-                        ToolbarItem(placement: .topBarTrailing) { SettingsScopePicker(model: model, compact: narrow).fixedSize() }
+                        ToolbarItem(placement: .navigationBarLeading) { Button("Done") { dismiss() } }
+                        ToolbarItem(placement: .navigationBarTrailing) { SettingsScopePicker(model: model, compact: narrow).fixedSize() }
                     }
-            }
-            .onGeometryChange(for: Bool.self) { $0.size.width < 360 } action: { narrow = $0 }
+            } destination: { pane in
+            SettingsPaneDestination(model: model, path: $path, controller: SettingsControllerContext(onCloseHost: { dismiss(); return true }), pane: pane)
+        }
+            .compatOnGeometryChange(for: Bool.self) { $0.size.width < 360 } action: { narrow = $0 }
             .environment(\.inGameScopeBar, true)
             .environment(\.inGameScopeCompact, narrow)
             .settingsFailureAlert(model)
         }
         .background(OverlayFrostBackground().ignoresSafeArea())
-        .presentationDetents([.large])
+        .compatPresentationDetents([.large])
         .preferredColorScheme(.dark)
         .task { await model.load() }
     }
@@ -534,7 +500,7 @@ struct GameSettingsSheet: View {
 struct InGameSettingsPanel: View {
     let onBack: () -> Void
     var controllerInput: MenuControllerInputRouter? = nil
-    @State private var model: SettingsScreenModel
+    @StateObject private var model: SettingsScreenModel
     @State private var path: [SettingsPane]
     // Below about 360 points the bar has no room for both segments beside the page's name.
     @State private var narrow = false
@@ -544,14 +510,14 @@ struct InGameSettingsPanel: View {
         _path = State(initialValue: path)
         self.onBack = onBack
         self.controllerInput = controllerInput
-        _model = State(initialValue: model ?? SettingsScreenModel(serial: game.serial, gameTitle: game.title, scope: .game,
+        _model = StateObject(wrappedValue: model ?? SettingsScreenModel(serial: game.serial, gameTitle: game.title, scope: .game,
                                                                   fromGameHost: true, gameRunning: true))
     }
 
     var body: some View {
         OverlayPanelScaffold {
             // One header: the stack's bar holds Back, the page's name and the scope switch, so landscape keeps rows in view.
-            NavigationStack(path: $path) {
+            CompatPathNavigationStack(path: $path) {
                 SettingsScreen(model: model, path: $path,
                                controller: SettingsControllerContext(input: controllerInput,
                                                                      onCloseHost: { onBack(); return true }))
@@ -559,15 +525,18 @@ struct InGameSettingsPanel: View {
                     .navigationTitle("Settings")
                     .navigationBarTitleDisplayMode(.inline)
                     .toolbar {
-                        ToolbarItem(placement: .topBarLeading) {
+                        ToolbarItem(placement: .navigationBarLeading) {
                             Button("Back", systemImage: "chevron.backward", action: onBack)
                                 .controllerAccessibilityActionTarget(id: "settings.back", label: String(localized: "Back"),
                                                                      action: onBack)
                         }
-                        ToolbarItem(placement: .topBarTrailing) { SettingsScopePicker(model: model, compact: narrow).fixedSize() }
+                        ToolbarItem(placement: .navigationBarTrailing) { SettingsScopePicker(model: model, compact: narrow).fixedSize() }
                     }
-            }
-            .onGeometryChange(for: Bool.self) { $0.size.width < 360 } action: { narrow = $0 }
+            } destination: { pane in
+            SettingsPaneDestination(model: model, path: $path, controller: SettingsControllerContext(input: controllerInput,
+                                                                     onCloseHost: { onBack(); return true }), pane: pane)
+        }
+            .compatOnGeometryChange(for: Bool.self) { $0.size.width < 360 } action: { narrow = $0 }
             .environment(\.inGameScopeBar, true)
             .environment(\.inGameScopeCompact, narrow)
             .settingsFailureAlert(model)
@@ -575,5 +544,57 @@ struct InGameSettingsPanel: View {
             .environment(\.colorScheme, .dark)
         }
         .task { await model.load() }
+    }
+}
+
+
+/// SettingsScreen 的 pane 目的地（原 navigationDestination(for:) 闭包，15.2 导航垫片需要显式 destination）。
+struct SettingsPaneDestination: View {
+    @ObservedObject var model: SettingsScreenModel
+    @Binding var path: [SettingsPane]
+    var controller = SettingsControllerContext()
+    @Environment(\.inGameScopeBar) private var inGameScopeBar
+    @Environment(\.inGameScopeCompact) private var inGameScopeCompact
+    let pane: SettingsPane
+
+    var body: some View {
+            Group {
+                if pane == .presets {
+                    PresetsView(settings: model, path: $path, controller: controller)
+                } else if pane == .controllers {
+                    ControllersPaneView(path: $path, controller: controller)
+                } else if pane == .hotkeys {
+                    HotkeysView(path: $path, controller: controller)
+                } else if pane == .shaders {
+                    ShadersPaneView(path: $path, controller: controller)
+                } else if pane == .skins {
+                    SkinsPaneView(path: $path, controller: controller)
+                } else if pane == .sounds {
+                    SoundsPane(path: $path, controller: controller)
+                } else if pane == .background {
+                    BackgroundPaneView(path: $path, controller: controller)
+                } else if pane == .backup {
+                    BackupPaneView(path: $path, controller: controller)
+                } else if pane == .jitDevice {
+                    JitDevicePane(host: .settings, controller: controller,
+                                  onBack: { if !path.isEmpty { path.removeLast() }; return true })
+                } else if pane == .rpcn {
+                    RpcnPane(controller: controller, onBack: { if !path.isEmpty { path.removeLast() }; return true })
+                } else if pane == .discord {
+                    DiscordPane(controller: controller, onBack: { if !path.isEmpty { path.removeLast() }; return true })
+                } else if pane == .diagnostics {
+                    DiagnosticsPane(path: $path, controller: controller)
+                } else if pane == .about {
+                    AboutView(path: $path, controller: controller)
+                } else {
+                    SettingsPaneView(pane: pane, model: model, path: $path, controller: controller)
+                }
+            }
+            .toolbar {
+                if inGameScopeBar {
+                    ToolbarItem(placement: .navigationBarTrailing) { SettingsScopePicker(model: model, compact: inGameScopeCompact).fixedSize() }
+                }
+            }
+    
     }
 }

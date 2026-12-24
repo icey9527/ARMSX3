@@ -3,13 +3,12 @@
 
 import AVFoundation
 import CryptoKit
-import Observation
 import UIKit
 
 /// The videos come from ARMSX3's video folder (Documents/Videos, filled by Import Video) and from folders added with
 /// Add Folder, kept by bookmark so no permission is asked again. A file is known everywhere by its key: its path under
 /// the video folder, or the added folder's id and its path under it, which stay the same when iOS moves the container.
-@MainActor @Observable final class XmbVideos {
+@MainActor final class XmbVideos: ObservableObject {
     static let shared = XmbVideos()
 
     /// A file or a folder in one of the listed places.
@@ -42,18 +41,18 @@ import UIKit
     /// What the Files picker is open for.
     enum Pick: Equatable { case videos, folder }
 
-    private(set) var folders: [Folder] = []
-    private(set) var listings: [String: [Entry]] = [:]
-    private(set) var metas: [String: Meta] = [:]
+    @Published private(set) var folders: [Folder] = []
+    @Published private(set) var listings: [String: [Entry]] = [:]
+    @Published private(set) var metas: [String: Meta] = [:]
     /// Where each video was left, in ms.
-    private(set) var resume: [String: Int] = [:]
+    @Published private(set) var resume: [String: Int] = [:]
     /// Goes up when every folder is to be read again.
-    private(set) var generation = 0
+    @Published private(set) var generation = 0
 
-    @ObservationIgnored private var resumeOrder: [String] = []
-    @ObservationIgnored private var loading: Set<String> = []
-    @ObservationIgnored private var stale: Set<String> = []
-    @ObservationIgnored private var opened: [String: URL] = [:]
+    private var resumeOrder: [String] = []
+    private var loading: Set<String> = []
+    private var stale: Set<String> = []
+    private var opened: [String: URL] = [:]
 
     private enum Keys {
         static let folders = "xmb.video.folders"

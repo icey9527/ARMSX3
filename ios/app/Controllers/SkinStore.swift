@@ -22,7 +22,7 @@ struct InstalledSkin: Identifiable, Hashable {
     let name: String
 }
 
-@MainActor @Observable final class SkinStore {
+@MainActor final class SkinStore: ObservableObject {
     static let shared = SkinStore()
 
     static let activeKey = "armsx3.skins.active"
@@ -51,14 +51,14 @@ struct InstalledSkin: Identifiable, Hashable {
         let message: String
     }
 
-    private(set) var installed: [InstalledSkin] = []
-    private(set) var active: String?
-    var browse: BrowseState = .idle
+    @Published private(set) var installed: [InstalledSkin] = []
+    @Published private(set) var active: String?
+    @Published var browse: BrowseState = .idle
     // A layout the last installed skin came with, already added to Layouts; the Skins pane offers to use it.
-    var offeredLayout: PadLayoutPreset?
+    @Published var offeredLayout: PadLayoutPreset?
     static let layoutFile = "layout." + PadLayoutFile.fileExtension
     // nil when the skin lacks the image. Cleared on every switch.
-    @ObservationIgnored private var cache: [String: UIImage?] = [:]
+    private var cache: [String: UIImage?] = [:]
 
     // Not a folder, so never listed in `installed` or removed.
     static let ghostID = "builtin.ghost"
@@ -233,7 +233,7 @@ struct InstalledSkin: Identifiable, Hashable {
 struct SkinsPaneView: View {
     @Binding var path: [SettingsPane]
     var controller = SettingsControllerContext()
-    @State private var store = SkinStore.shared
+    @StateObject private var store = SkinStore.shared
     @State private var importing = false
     @State private var message: String?
     @State private var removing: InstalledSkin?

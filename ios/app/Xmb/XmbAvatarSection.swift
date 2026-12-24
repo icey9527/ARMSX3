@@ -5,15 +5,15 @@ import CryptoKit
 import SwiftUI
 
 /// The avatars as picture files the XMB's icons can show, each named after the avatar it is.
-@MainActor @Observable final class XmbAvatarPictures {
+@MainActor final class XmbAvatarPictures: ObservableObject {
     static let shared = XmbAvatarPictures()
 
     /// The avatars whose picture file is on disk, by avatar path.
-    private(set) var written: Set<String> = []
-    @ObservationIgnored private var filling: Task<Void, Never>?
-    @ObservationIgnored private weak var fillingHost: XmbHost?
+    @Published private(set) var written: Set<String> = []
+    private var filling: Task<Void, Never>?
+    private weak var fillingHost: XmbHost?
     /// Avatars that gave no picture this time the list was filled, so they are not asked for again every pass.
-    @ObservationIgnored private var failed: Set<String> = []
+    private var failed: Set<String> = []
 
     nonisolated static func file(_ path: String) -> URL {
         let name = SHA256.hash(data: Data(path.utf8)).prefix(12).map { String(format: "%02x", $0) }.joined()
@@ -62,7 +62,7 @@ import SwiftUI
                 }
                 // One rebuild for the lot, as the list holds every avatar.
                 if !done.isEmpty { written.formUnion(done) }
-                try? await Task.sleep(for: .milliseconds(150))
+                try? await sleepCompat(for: .milliseconds(150))
             }
             // A cancelled one was replaced by a newer one.
             if !Task.isCancelled { self?.filling = nil }

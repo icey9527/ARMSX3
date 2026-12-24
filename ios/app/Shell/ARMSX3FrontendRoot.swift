@@ -19,8 +19,8 @@ struct ARMSX3FrontendRoot: View {
     }
 
     @State private var stage: Stage = .checking
-    @State private var library = LibraryModel()
-    @State private var controllerInput = MenuControllerInputRouter()
+    @StateObject private var library = LibraryModel()
+    @StateObject private var controllerInput = MenuControllerInputRouter()
     @State private var autoboot: AutobootRequest?
     @State private var started = false
     @State private var crashOffer = false
@@ -37,6 +37,7 @@ struct ARMSX3FrontendRoot: View {
         content
             // Without a tint here, switches outside the Settings and overlay kits drew iOS green.
             .tint(Color.blue)
+            .compatObserveSingletons()
             .onReceive(NotificationCenter.default.publisher(for: SetupFlow.runAgainNotification)) { _ in
                 // The XMB's sheet closes first and asks again.
                 guard !XmbHost.sheetUp else { return }
@@ -74,7 +75,7 @@ struct ARMSX3FrontendRoot: View {
                     .environment(\.menuControllerInputRouter, controllerInput)
                     .onAppear { XmbInGame.shared.nextDisc = nil }
             }
-            .onChange(of: setup != nil, initial: true) { _, up in
+            .compatOnChange(of: setup != nil, initial: true) { _, up in
                 XmbLibraryCover.shared.setupUp = up
                 if !up, crashOfferWaits {
                     crashOfferWaits = false
@@ -85,7 +86,7 @@ struct ARMSX3FrontendRoot: View {
                     tell(held)
                 }
             }
-            .onChange(of: crashOffer || report != nil || linkMessage != nil, initial: true) { _, up in
+            .compatOnChange(of: crashOffer || report != nil || linkMessage != nil, initial: true) { _, up in
                 XmbLibraryCover.shared.rootModal = up
             }
             .fullScreenCover(item: $setup) { request in
@@ -94,7 +95,7 @@ struct ARMSX3FrontendRoot: View {
                     .environment(\.menuControllerInputRouter, controllerInput)
             }
             // Backgrounding in the menus is not a death; `.inactive` is ignored, as in GameScreenView.
-            .onChange(of: scenePhase) { _, phase in
+            .compatOnChange(of: scenePhase) { _, phase in
                 if phase == .active {
                     DiagnosticsSession.shared.scene(active: true)
                     UpdateStore.shared.appBecameActive()
@@ -117,12 +118,12 @@ struct ARMSX3FrontendRoot: View {
             .sheet(item: $report) { ProblemReportView(session: $0.session, serial: $0.serial) }
             .onOpenURL { receive($0) }
             // A link waits behind the crash offer and its report, so its message or boot is never lost under them.
-            .onChange(of: crashOffer) { resolvePending() }
-            .onChange(of: report == nil) { resolvePending() }
-            .onChange(of: setup == nil) { resolvePending() }
-            .onChange(of: EmulatorSession.shared.isRunning) { UpdateStore.shared.gameStateChanged() }
+            .compatOnChange(of: crashOffer) { resolvePending() }
+            .compatOnChange(of: report == nil) { resolvePending() }
+            .compatOnChange(of: setup == nil) { resolvePending() }
+            .compatOnChange(of: EmulatorSession.shared.isRunning) { UpdateStore.shared.gameStateChanged() }
             // A link boot that failed never changes isRunning, so its screen closing releases the update queue.
-            .onChange(of: autoboot == nil) { if autoboot == nil { UpdateStore.shared.gameStateChanged() } }
+            .compatOnChange(of: autoboot == nil) { if autoboot == nil { UpdateStore.shared.gameStateChanged() } }
             .alert(linkMessage ?? "", isPresented: linkMessageShown) {
                 Button("OK", role: .cancel) {}
             }

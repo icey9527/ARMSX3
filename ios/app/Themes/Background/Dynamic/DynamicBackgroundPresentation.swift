@@ -19,7 +19,7 @@ extension EnvironmentValues {
 /// as the Quick Menu. Geometry and interaction remain local to each surface;
 /// only the material style comes from the shared persisted preference.
 private struct QuickMenuLiquidGlassConfigurationModifier: ViewModifier {
-    @State private var settings = SettingsStore.shared
+    @StateObject private var settings = SettingsStore.shared
 
     func body(content: Content) -> some View {
         content.environment(
@@ -222,7 +222,7 @@ private struct DynamicBackgroundStyleCrossfadeView: View {
             .clipped()
         }
         .ignoresSafeArea()
-        .onChange(of: requestedPresentation) { _, next in
+        .compatOnChange(of: requestedPresentation) { _, next in
             updatePresentation(to: next)
         }
     }
@@ -296,7 +296,7 @@ private struct DynamicBackgroundStyleCrossfadeView: View {
                 }
             }
 
-            try? await Task.sleep(for: .seconds(transitionDuration + 0.08))
+            try? await sleepCompat(for: .seconds(transitionDuration + 0.08))
             layers.removeAll {
                 retiringIDs.contains($0.id) && $0.id != activeLayerID
             }
@@ -332,7 +332,7 @@ struct ResolutionAwareDynamicBackgroundContentView: View {
     let theme: DynamicBackgroundTheme
     var allowsMainMenuThermalFallback = false
 
-    @State private var frameRates = UIFrameRateSettings.shared
+    @StateObject private var frameRates = UIFrameRateSettings.shared
     @State private var thermalState = ProcessInfo.processInfo.thermalState
 
     var body: some View {
@@ -578,8 +578,8 @@ private extension DynamicBackgroundTheme {
 
 // The rows keep their controller IDs but drop the clear-glass capsule, so the pane is a plain grouped Form.
 struct DynamicBackgroundAppearanceSections: View {
-    @State private var settings = SettingsStore.shared
-    @State private var frameRates = UIFrameRateSettings.shared
+    @StateObject private var settings = SettingsStore.shared
+    @StateObject private var frameRates = UIFrameRateSettings.shared
     @Binding var preferences: DynamicAppearancePreferences
     let showPaletteEditor: () -> Void
 

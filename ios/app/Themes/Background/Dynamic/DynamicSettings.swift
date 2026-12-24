@@ -771,7 +771,7 @@ struct DynamicBackgroundSettingsControls: View {
   var body: some View {
     settingsContent
       .onAppear(perform: expandCurrentBackgroundSettings)
-      .onChange(of: dynamicBackground) { _, _ in
+      .compatOnChange(of: dynamicBackground) { _, _ in
         expandCurrentBackgroundSettings()
       }
   }
@@ -1012,7 +1012,7 @@ struct DynamicParticleSettingsControls: View {
   let dynamicBackground: DynamicBackgroundStyle
   let resetAllSettingsAndPalettes: () -> Void
 
-  @State private var logoStore = ARMSX2LogoStore.shared
+  @StateObject private var logoStore = ARMSX2LogoStore.shared
 
   @AppStorage("ARMSX2iOSDynamicAddParticlesExpanded")
   private var showsAddParticlesSettings = true
@@ -1032,7 +1032,7 @@ struct DynamicParticleSettingsControls: View {
         showsBackgroundSettings = true
         migrateLegacyLogoStyleIfNeeded()
       }
-      .onChange(of: dynamicBackground) { _, _ in
+      .compatOnChange(of: dynamicBackground) { _, _ in
         showsBackgroundSettings = true
       }
   }

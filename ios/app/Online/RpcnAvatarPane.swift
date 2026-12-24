@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // Settings' RPCN avatar grid, after Android's RpcnAvatar.kt. Avatar paths and titles never reach a log line.
 
-import PhotosUI
 import SwiftUI
 import UIKit
 
@@ -44,12 +43,12 @@ struct AvatarTile: View {
 /// Choosing a tile sets it at once and the pane stays, so the player can compare.
 struct AvatarPane: View {
     var controller = SettingsControllerContext()
-    @State private var model = RpcnModel.shared
+    @StateObject private var model = RpcnModel.shared
     /// The library's own installer, never a second one.
-    @State private var installs = InstallModel()
+    @StateObject private var installs = InstallModel()
     @State private var picking = false
     @State private var installing = false
-    @State private var photo: PhotosPickerItem?
+    @State private var photo: CompatPhotosPickerItem?
 
     var body: some View {
         SettingsPage {
@@ -90,12 +89,12 @@ struct AvatarPane: View {
                                            onNextTab: controller.onNextTab, onBoundary: controller.onBoundary,
                                            preferredInitialFocusLabel: Self.focusTarget(model.avatars, current: model.currentAvatar))
         .task { await model.loadAvatars() }
-        .onChange(of: model.avatarNotice) { _, notice in
-            if let notice { AccessibilityNotification.Announcement(notice).post() }
+        .compatOnChange(of: model.avatarNotice) { _, notice in
+            if let notice { compatAccessibilityAnnouncement(notice) }
         }
         // The picture is cut square and scaled here, then checked again by the bridge before anything is written.
-        .photosPicker(isPresented: $picking, selection: $photo, matching: .images)
-        .onChange(of: photo) { _, item in
+        .compatPhotosPicker(isPresented: $picking, selection: $photo, matching: .images)
+        .compatOnChange(of: photo) { _, item in
             guard let item else { return }
             photo = nil
             Task {

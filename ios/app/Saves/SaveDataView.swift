@@ -22,7 +22,7 @@ struct SaveDataView: View {
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        NavigationStack {
+        CompatNavigationStack {
             List {
                 Section {
                     if let failure {
@@ -48,13 +48,13 @@ struct SaveDataView: View {
                 }
             }
             // The app's dark background, as the other sheets draw it, not the list's plain black.
-            .scrollContentBackground(.hidden)
+            .compatScrollContentBackgroundHidden()
             .background(OverlayFrostBackground().ignoresSafeArea())
             .navigationTitle("Save Data")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) { Button("Done") { dismiss() }.disabled(working) }
-                ToolbarItem(placement: .topBarTrailing) {
+                ToolbarItem(placement: .navigationBarLeading) { Button("Done") { dismiss() }.disabled(working) }
+                ToolbarItem(placement: .navigationBarTrailing) {
                     Button("Import", systemImage: "square.and.arrow.down") { choosingSource = true }
                         .disabled(store == nil || working)
                 }
@@ -91,7 +91,7 @@ struct SaveDataView: View {
                 Button("OK", role: .cancel) {}
             }
         }
-        .presentationDetents([.medium, .large])
+        .compatPresentationDetents([.medium, .large])
         // shortcut: a job that never returned would keep the sheet up; revisit if jobs stop being bounded file work.
         .interactiveDismissDisabled(working)
         .preferredColorScheme(.dark)

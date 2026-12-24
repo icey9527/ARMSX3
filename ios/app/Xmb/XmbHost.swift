@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // XMB mode's state and what its items do: the columns are rebuilt from the app's models whenever one of them changes.
 
-import Observation
+import Combine
 import SwiftUI
 
 /// One column and what its nodes do, by node id.
@@ -47,16 +47,16 @@ enum XmbPicking: Equatable {
 
 /// The library grid has a sheet, a picker or a game up. Switching XMB mode on then, or an upright iPad, keeps the library
 /// until it is done, since taking it away would close what it presents.
-@MainActor @Observable final class XmbLibraryCover {
+@MainActor final class XmbLibraryCover: ObservableObject {
     static let shared = XmbLibraryCover()
-    var presenting = false
+    @Published var presenting = false
     /// Setup covers the whole app, so the XMB under it lets the pad and its sound go.
-    var setupUp = false
+    @Published var setupUp = false
     /// The root's crash question, its report or a link's message is up, and the pad is theirs.
-    var rootModal = false
+    @Published var rootModal = false
 }
 
-@MainActor @Observable final class XmbHost {
+@MainActor final class XmbHost: ObservableObject {
     let library: LibraryModel
     let controllerInput: MenuControllerInputRouter?
     let settings = SettingsStore.shared
@@ -67,49 +67,73 @@ enum XmbPicking: Equatable {
     let rpcn = RpcnModel.shared
     let media = XmbMedia.shared
 
-    private(set) var state = XmbState()
-    var presented: XmbPresented?
-    var playing: PlayRequest?
+    @Published private(set) var state = XmbState()
+    @Published var presented: XmbPresented?
+    @Published var playing: PlayRequest?
     /// The game screen this XMB opened is on screen, from its appearing until it has gone, slide out included.
-    var gameUp = false
+    @Published var gameUp = false
     /// Change Disc's next disc is waiting for an update to install, so the screen keeps the game's way up meanwhile.
-    private(set) var changingDisc = false
+    @Published private(set) var changingDisc = false
     /// The Files picker that is up, if any.
-    private(set) var picking: XmbPicking?
+    @Published private(set) var picking: XmbPicking?
     /// What the last picker was for: it clears `picking` as it closes, before its files come in.
-    @ObservationIgnored private(set) var picked: XmbPicking?
+    private(set) var picked: XmbPicking?
     /// The last search typed in each settings list, by the list's node id.
-    var searches: [String: String] = [:]
+    @Published var searches: [String: String] = [:]
     /// The node whose options are the playlists for a moment, after Add to Playlist in the Music and Photo columns.
-    var playlistOffer: String?
+    @Published var playlistOffer: String?
     /// Whether System Update was open at the last build, so the firmware version is read again as it opens.
-    @ObservationIgnored var updateWasOpen = false
+    var updateWasOpen = false
     /// The XMB's keyboard, while a line of text is being asked for.
-    private(set) var keyboard: XmbKeyboard?
+    @Published private(set) var keyboard: XmbKeyboard?
     /// Folders whose rows are only built while they are open, by node id.
-    private(set) var openFolders: Set<String> = []
-    private(set) var avatar: UIImage?
+    @Published private(set) var openFolders: Set<String> = []
+    @Published private(set) var avatar: UIImage?
     /// The avatar as a picture file for the XMB's icons.
-    private(set) var avatarFile: String?
-    var licenceEntry: LibraryCache.Entry?
+    @Published private(set) var avatarFile: String?
+    @Published var licenceEntry: LibraryCache.Entry?
     /// False while the library stands in for the XMB.
-    var shown = true
-    var booted = false
+    @Published var shown = true
+    @Published var booted = false
 
-    @ObservationIgnored private var sections: [XmbSection] = []
-    @ObservationIgnored private var answer: (@MainActor (Int) -> Void)?
-    @ObservationIgnored private var waiting: [Question] = []
-    @ObservationIgnored private var typed: (@MainActor (String) -> Void)?
-    @ObservationIgnored private var started = false
-    @ObservationIgnored private var saved = XmbState.Place(column: nil, focus: [:])
+    private var sections: [XmbSection] = []
+    private var answer: (@MainActor (Int) -> Void)?
+    private var waiting: [Question] = []
+    private var typed: (@MainActor (String) -> Void)?
+    private var started = false
+    private var saved = XmbState.Place(column: nil, focus: [:])
     /// Set for the XMB over a running game: its columns in place of the home's, and its place kept with it, never saved.
-    @ObservationIgnored private var gameColumns: (@MainActor (XmbHost) -> [XmbSection])?
+    private var gameColumns: (@MainActor (XmbHost) -> [XmbSection])?
 
-    @ObservationIgnored private var trackings = 0
+    private var trackings = 0
+    private var compatRebuildCancellables: [AnyCancellable] = []
+
+    /// buildSections 读到的模型集（原 withObservationTracking 的细粒度追踪在 15.2 只能整集订阅）。
+    private var compatSectionPublishers: [ObservableObjectPublisher] {
+        [library.objectWillChange, settings.objectWillChange, settingsModel.objectWillChange,
+         installs.objectWillChange, updates.objectWillChange, firmware.objectWillChange,
+         rpcn.objectWillChange, media.objectWillChange, objectWillChange,
+         XmbPhotos.shared.objectWillChange, XmbVideos.shared.objectWillChange,
+         XmbMusicColumn.shared.objectWillChange, XmbAvatarPictures.shared.objectWillChange,
+         XmbInGame.shared.objectWillChange, XmbNotices.shared.objectWillChange,
+         XmbNews.shared.objectWillChange, XmbPortals.shared.objectWillChange,
+         XmbToolsStore.shared.objectWillChange, XmbReading.shared.objectWillChange,
+         XmbPhotoViewing.shared.objectWillChange, XmbVideoPlayback.shared.objectWillChange,
+         XmbConsoleSettingsStore.shared.objectWillChange, XmbControlsStore.shared.objectWillChange,
+         XmbGameSettings.shared.objectWillChange, SkinStore.shared.objectWillChange,
+         PadLayoutStore.shared.objectWillChange, ThemeLibraryModel.shared.objectWillChange,
+         DiscordPresence.shared.objectWillChange, DuoHinge.shared.objectWillChange,
+         AppState.shared.objectWillChange, UIFrameRateSettings.shared.objectWillChange,
+         GameCoverThemePreviewStore.shared.objectWillChange, ARMSX2LogoStore.shared.objectWillChange,
+         XmbLibraryCover.shared.objectWillChange, JitDeviceModel.shared.objectWillChange,
+         SaveProgress.shared.objectWillChange, RecordingStore.shared.objectWillChange,
+         EmulatorSession.shared.objectWillChange]
+            + (controllerInput.map { [$0.objectWillChange] } ?? [])
+    }
 
     static let captureOwner = "xmb.home"
     /// The launch's notices wait for the XMB to be seen.
-    var launchNoticesDue = false
+    @Published var launchNoticesDue = false
     /// The home has a sheet up, so the root waits for it to close before it presents setup.
     static var sheetUp = false
 
@@ -219,7 +243,8 @@ enum XmbPicking: Equatable {
         // open() rebuilds while a tracking is still live, so only the newest one rebuilds again.
         trackings += 1
         let current = trackings
-        let built = withObservationTracking { buildSections() } onChange: { [weak self] in
+        let built = buildSections()
+        compatRebuildCancellables = compatObservePublishers(compatSectionPublishers) { [weak self] in
             Task { @MainActor in if self?.trackings == current { self?.rebuild() } }
         }
         sections = built

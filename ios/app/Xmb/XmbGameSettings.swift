@@ -4,11 +4,11 @@
 import SwiftUI
 
 /// The game whose settings were last asked for, with its settings model.
-@MainActor @Observable final class XmbGameSettings {
+@MainActor final class XmbGameSettings: ObservableObject {
     static let shared = XmbGameSettings()
 
-    private(set) var game: LibraryCache.Entry?
-    private(set) var model: SettingsScreenModel?
+    @Published private(set) var game: LibraryCache.Entry?
+    @Published private(set) var model: SettingsScreenModel?
 
     /// Read afresh each time, so what was changed in the library's sheet or in game is shown.
     func show(_ entry: LibraryCache.Entry) {

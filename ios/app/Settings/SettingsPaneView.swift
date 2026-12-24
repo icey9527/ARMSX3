@@ -5,7 +5,7 @@ import SwiftUI
 
 struct SettingsPaneView: View {
     let pane: SettingsPane
-    let model: SettingsScreenModel
+    @ObservedObject var model: SettingsScreenModel
     @Binding var path: [SettingsPane]
     var controller = SettingsControllerContext()
 
@@ -142,8 +142,8 @@ struct SettingsMessage: View {
     let message: String
 
     // Literal copy is a String Catalog key; a String is shown as written.
-    init(heading: LocalizedStringResource, message: LocalizedStringResource) {
-        self.init(heading: String(localized: heading), message: String(localized: message))
+    init(heading: String, message: String) {
+        self.init(heading: String(localized: "\(heading)"), message: String(localized: "\(message)"))
     }
 
     @_disfavoredOverload

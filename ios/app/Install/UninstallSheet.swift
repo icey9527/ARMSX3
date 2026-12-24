@@ -18,7 +18,7 @@ struct UninstallSheet: View {
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        NavigationStack {
+        CompatNavigationStack {
             Form {
                 Section {
                     Text("The game, its updates and DLC are removed. Licences and trophies stay.")
@@ -39,12 +39,12 @@ struct UninstallSheet: View {
                 }
             }
             // The app's dark background, as Settings, Install and Trophies draw it, not the list's plain black.
-            .scrollContentBackground(.hidden)
+            .compatScrollContentBackgroundHidden()
             .background(OverlayFrostBackground().ignoresSafeArea())
             .navigationTitle("Uninstall \(gameTitle)?")
             .navigationBarTitleDisplayMode(.inline)
         }
-        .presentationDetents([.medium, .large])
+        .compatPresentationDetents([.medium, .large])
         .preferredColorScheme(.dark)
     }
 

@@ -15,7 +15,7 @@ struct InstallView: View {
     let onBoundary: (@MainActor (MenuControllerCommand) -> Bool)?
 
     @Environment(\.dismiss) private var dismiss
-    @State private var model: InstallModel
+    @StateObject private var model: InstallModel
     @State private var picking = false
     @State private var uninstalling: InstalledTitle?
     @State private var side: InstallSide
@@ -34,7 +34,7 @@ struct InstallView: View {
         self.onBoundary = onBoundary
         let model = model ?? InstallModel()
         if let library { model.library = library }
-        _model = State(initialValue: model)
+        _model = StateObject(wrappedValue: model)
         // Opens on Updates while a job runs, a failure is unseen, or the pill asked.
         let store = UpdateStore.shared
         let running = store.jobs.values.contains { !$0.isFinished && !$0.isStopped }
@@ -42,7 +42,7 @@ struct InstallView: View {
     }
 
     var body: some View {
-        NavigationStack {
+        CompatNavigationStack {
             Group {
                 if side == .updates {
                     page { UpdatesSide(sheet: $updateSheet) }
@@ -96,7 +96,7 @@ struct InstallView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 if showsDone {
-                    ToolbarItem(placement: .topBarLeading) {
+                    ToolbarItem(placement: .navigationBarLeading) {
                         Button("Done") { dismiss() }.disabled(model.busy)
                     }
                 }
@@ -109,7 +109,7 @@ struct InstallView: View {
             await model.refreshVersion()
             await model.rescanInstalled()
         }
-        .onChange(of: UpdateStore.shared.contentRevision) { Task { await model.rescanInstalled() } }
+        .compatOnChange(of: UpdateStore.shared.contentRevision) { Task { await model.rescanInstalled() } }
         // The pill's ask is taken here, not in init, which can run again without the state it sets.
         .onAppear {
             if UpdateStore.shared.openOnUpdates {
@@ -266,15 +266,15 @@ struct DeletePrompt {
     }
 }
 
-@MainActor @Observable final class InstallModel {
-    private(set) var rows: [InstallRow] = []
-    private(set) var busy = false
-    private(set) var version: String?
-    private(set) var installed: [InstalledTitle] = []
-    var message: String?
-    var deletePrompt: DeletePrompt?
-    @ObservationIgnored weak var library: LibraryModel?
-    @ObservationIgnored private var backgroundTask = UIBackgroundTaskIdentifier.invalid
+@MainActor final class InstallModel: ObservableObject {
+    @Published private(set) var rows: [InstallRow] = []
+    @Published private(set) var busy = false
+    @Published private(set) var version: String?
+    @Published private(set) var installed: [InstalledTitle] = []
+    @Published var message: String?
+    @Published var deletePrompt: DeletePrompt?
+    weak var library: LibraryModel?
+    private var backgroundTask = UIBackgroundTaskIdentifier.invalid
 
     static let pendingMarker = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         .appendingPathComponent("armsx3", isDirectory: true)

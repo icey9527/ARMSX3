@@ -44,9 +44,9 @@ struct GameLibraryControllerMenuItem: Identifiable, Equatable {
     var id: GameLibraryControllerMenuAction { action }
 
     // A literal title is a String Catalog key; a String title is data and is shown as written.
-    init(action: GameLibraryControllerMenuAction, title: LocalizedStringResource, systemImage: String,
+    init(action: GameLibraryControllerMenuAction, title: String, systemImage: String,
          showsDisclosure: Bool = false, isDestructive: Bool = false) {
-        self.init(action: action, title: String(localized: title), systemImage: systemImage,
+        self.init(action: action, title: String(localized: "\(title)"), systemImage: systemImage,
                   showsDisclosure: showsDisclosure, isDestructive: isDestructive)
     }
 
@@ -119,7 +119,7 @@ struct ControllerGameContextMenu: View {
                     }
                     .padding(isCompact ? 11 : 18)
                     // A panel this large shows the cards behind through plain glass as sharp-edged patches.
-                    .background(.ultraThinMaterial, in: .rect(cornerRadius: 26))
+                    .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 26))
                 }
                 .frame(width: panelWidth)
                 .environment(\.clearLiquidGlassUIEnabled, false)
@@ -218,7 +218,7 @@ struct ControllerGameContextMenu: View {
                 .contentShape(RoundedRectangle(cornerRadius: isCompact ? 9 : 12))
             }
             .buttonStyle(.plain)
-            .focusEffectDisabled()
+            .compatFocusEffectDisabled()
             .controllerNavigationOrbTarget(
                 id: "context.play-or-stop",
                 isActive: playOrStopSelected,
@@ -261,13 +261,13 @@ struct ControllerGameContextMenu: View {
                 }
             }
             // Drop the page's tab-bar margin, and clip what the list draws into the safe area below the panel.
-            .contentMargins(.vertical, 0, for: .scrollContent)
+            .compatContentMargins(.vertical, 0)
             .frame(height: maxHeight)
             .clipped()
-            .scrollIndicators(.visible)
-            .onChange(of: selectedAction) { _, action in
+            .compatScrollIndicatorsVisible()
+            .compatOnChange(of: selectedAction) { _, action in
                 guard let action else { return }
-                withAnimation(.snappy(duration: 0.22)) {
+                withAnimation(.spring(response: 0.22, dampingFraction: 0.85)) {
                     proxy.scrollTo(action, anchor: .center)
                 }
             }
@@ -332,12 +332,12 @@ struct ControllerGameContextMenu: View {
             .animation(
                 reduceMotion
                     ? .linear(duration: 0.1)
-                    : .smooth(duration: 0.2, extraBounce: 0.04),
+                    : .spring(response: 0.2, dampingFraction: 0.9),
                 value: isSelected
             )
         }
         .buttonStyle(.plain)
-        .focusEffectDisabled()
+        .compatFocusEffectDisabled()
         .accessibilityAddTraits(isSelected ? .isSelected : [])
         // Read the final button bounds after its focus transform. Anchoring
         // inside the label omitted Button/List adjustments and displaced the
@@ -1015,7 +1015,7 @@ struct ControllerNavigationAlert: View {
                     ) {
                         onSelect(index)
                     }
-                    .focusEffectDisabled()
+                    .compatFocusEffectDisabled()
                     .accessibilityAddTraits(isSelected ? .isSelected : [])
                     .controllerNavigationOrbTarget(
                         id: "alert.\(action.id)",

@@ -46,14 +46,14 @@ struct ProblemReportView: View {
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        NavigationStack {
+        CompatNavigationStack {
             Form {
                 Section {
                     ReportChips(options: ReportForm.kinds, selected: form.kinds) { kind in
                         if let index = form.kinds.firstIndex(of: kind) { form.kinds.remove(at: index) } else { form.kinds.append(kind) }
                     }
-                    TextField("Describe it in your own words", text: $form.whatHappened, axis: .vertical)
-                        .lineLimit(3...8)
+                    TextField("Describe it in your own words", text: $form.whatHappened)
+                        .lineLimit(8)
                 } header: {
                     Text("What happened").overlayCaption()
                 }
@@ -61,8 +61,8 @@ struct ProblemReportView: View {
                     ReportChips(options: ReportForm.places, selected: form.place.isEmpty ? [] : [form.place]) { place in
                         form.place = form.place == place ? "" : place
                     }
-                    TextField("Which level, menu or scene?", text: $form.whereInGame, axis: .vertical)
-                        .lineLimit(3...8)
+                    TextField("Which level, menu or scene?", text: $form.whereInGame)
+                        .lineLimit(8)
                 } header: {
                     Text("Where").overlayCaption()
                 }
@@ -111,12 +111,12 @@ struct ProblemReportView: View {
                 }
             }
             // The app's dark background, as Settings, Install and Trophies draw it, not the list's plain black.
-            .scrollContentBackground(.hidden)
+            .compatScrollContentBackgroundHidden()
             .background(OverlayFrostBackground().ignoresSafeArea())
             .navigationTitle("Report a Problem")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) { Button("Done") { dismiss() }.disabled(working) }
+                ToolbarItem(placement: .navigationBarLeading) { Button("Done") { dismiss() }.disabled(working) }
             }
             .sheet(item: $sharing) { shared in
                 ShareSheet(url: shared.url) { sharing = nil }
@@ -129,7 +129,7 @@ struct ProblemReportView: View {
             let (store, session) = (store, session)
             crashIncluded = await Task.detached(priority: .utility) { store.hasCrashDiagnostic(for: session) }.value
         }
-        .presentationDetents([.medium, .large])
+        .compatPresentationDetents([.medium, .large])
         .interactiveDismissDisabled(working)
         .preferredColorScheme(.dark)
     }
@@ -259,7 +259,7 @@ private struct ReportChips: View {
     let tap: (String) -> Void
 
     var body: some View {
-        ChipFlow(spacing: 8) {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 90), spacing: 8, alignment: .leading)], alignment: .leading, spacing: 8) {
             ForEach(options, id: \.self) { option in
                 let on = selected.contains(option)
                 Button { tap(option) } label: {
@@ -267,9 +267,9 @@ private struct ReportChips: View {
                         .font(.subheadline.weight(on ? .semibold : .regular))
                         .padding(.horizontal, 12)
                         .padding(.vertical, 6)
-                        .foregroundStyle(on ? AnyShapeStyle(.tint) : AnyShapeStyle(OverlayTheme.textPrimary))
-                        .background(Capsule().fill(on ? AnyShapeStyle(.tint.opacity(0.22)) : AnyShapeStyle(OverlayTheme.card)))
-                        .overlay(Capsule().stroke(on ? AnyShapeStyle(.tint.opacity(0.6)) : AnyShapeStyle(OverlayTheme.separator), lineWidth: 0.65))
+                        .foregroundStyle(on ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(OverlayTheme.textPrimary))
+                        .background(Capsule().fill(on ? AnyShapeStyle(Color.accentColor.opacity(0.22)) : AnyShapeStyle(OverlayTheme.card)))
+                        .overlay(Capsule().stroke(on ? AnyShapeStyle(Color.accentColor.opacity(0.6)) : AnyShapeStyle(OverlayTheme.separator), lineWidth: 0.65))
                         .contentShape(Capsule())
                 }
                 .buttonStyle(.plain)
@@ -280,34 +280,4 @@ private struct ReportChips: View {
     }
 }
 
-private struct ChipFlow: Layout {
-    var spacing: CGFloat
 
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        let frames = place(subviews, width: proposal.width ?? .infinity)
-        return CGSize(width: frames.map(\.maxX).max() ?? 0, height: frames.map(\.maxY).max() ?? 0)
-    }
-
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        for (view, frame) in zip(subviews, place(subviews, width: bounds.width)) {
-            view.place(at: CGPoint(x: bounds.minX + frame.minX, y: bounds.minY + frame.minY), proposal: ProposedViewSize(frame.size))
-        }
-    }
-
-    private func place(_ subviews: Subviews, width: CGFloat) -> [CGRect] {
-        var frames: [CGRect] = []
-        var x: CGFloat = 0, y: CGFloat = 0, line: CGFloat = 0
-        for view in subviews {
-            let size = view.sizeThatFits(.unspecified)
-            if x > 0, x + size.width > width {
-                x = 0
-                y += line + spacing
-                line = 0
-            }
-            frames.append(CGRect(origin: CGPoint(x: x, y: y), size: size))
-            x += size.width + spacing
-            line = max(line, size.height)
-        }
-        return frames
-    }
-}

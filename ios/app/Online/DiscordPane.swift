@@ -6,7 +6,7 @@ import SwiftUI
 struct DiscordPane: View {
     var controller = SettingsControllerContext()
     let onBack: @MainActor () -> Bool
-    @State private var model = DiscordPresence.shared
+    @StateObject private var model = DiscordPresence.shared
     @State private var confirmingSignOut = false
 
     var body: some View {
@@ -34,11 +34,11 @@ struct DiscordPane: View {
                           message: String(localized: "Your status stops showing ARMSX3, and you'll need to sign in again to bring it back."),
                           actions: [ControllerPrompt.Action(title: String(localized: "Sign Out"), run: { model.signOut() }),
                                     .cancel])
-        .onChange(of: model.link) { _, link in
-            if link == .connected { AccessibilityNotification.Announcement(String(localized: "Signed in to Discord.")).post() }
+        .compatOnChange(of: model.link) { _, link in
+            if link == .connected { compatAccessibilityAnnouncement(String(localized: "Signed in to Discord.")) }
         }
-        .onChange(of: model.notice) { _, notice in
-            if let notice { AccessibilityNotification.Announcement(notice).post() }
+        .compatOnChange(of: model.notice) { _, notice in
+            if let notice { compatAccessibilityAnnouncement(notice) }
         }
     }
 

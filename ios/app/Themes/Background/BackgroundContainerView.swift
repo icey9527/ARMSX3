@@ -6,8 +6,8 @@ import AVKit
 import ImageIO
 
 struct BackgroundContainerView: View {
-    @State private var settings = SettingsStore.shared
-    @State private var gameCoverThemePreview = GameCoverThemePreviewStore.shared
+    @StateObject private var settings = SettingsStore.shared
+    @StateObject private var gameCoverThemePreview = GameCoverThemePreviewStore.shared
     let size: CGSize
     var isPresentationActive = true
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -98,7 +98,7 @@ struct BackgroundContainerView: View {
             inactiveReleaseTask = Task { @MainActor in
                 // Allow the immediate captured frame to enter the hierarchy
                 // before releasing the inactive live surface.
-                try? await Task.sleep(for: .milliseconds(32))
+                try? await sleepCompat(for: .milliseconds(32))
                 guard !Task.isCancelled else { return }
                 isRenderingEnabled = false
                 videoPoster = nil
@@ -191,11 +191,7 @@ struct StaticLibraryBackgroundImageView: View {
                     scale: scale
                 )
             }
-            let loaded = await withTaskCancellationHandler {
-                await loader.value
-            } onCancel: {
-                loader.cancel()
-            }
+            let loaded = await withTaskCancellationHandler(handler: { loader.cancel() }) { await loader.value }
             guard !Task.isCancelled else { return }
             image = loaded
         }

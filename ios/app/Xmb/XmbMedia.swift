@@ -13,7 +13,7 @@ import UniformTypeIdentifiers
 ///
 /// Tags are read once per song and kept in an index in the cache, keyed by song, size and time. A cover is, in
 /// order: one given with Change Cover, an image beside the songs in their folder, then the picture inside a song.
-@MainActor @Observable final class XmbMedia {
+@MainActor final class XmbMedia: ObservableObject {
     static let shared = XmbMedia()
 
     /// What the Files picker is open for in the Music column.
@@ -30,46 +30,46 @@ import UniformTypeIdentifiers
         case trophySound
     }
 
-    private(set) var library = XmbMusicLibrary()
+    @Published private(set) var library = XmbMusicLibrary()
     /// The folders added with Add Folder, by path.
-    private(set) var folders: [String] = []
-    private(set) var playlists = XmbPlaylists()
+    @Published private(set) var folders: [String] = []
+    @Published private(set) var playlists = XmbPlaylists()
     /// Now Playing while it is open.
-    var nowPlaying: XmbNowPlayingPanel?
+    @Published var nowPlaying: XmbNowPlayingPanel?
 
     /// The music switch: off, nothing plays until a song is picked.
-    private(set) var enabled: Bool
+    @Published private(set) var enabled: Bool
     /// 0...100 for the music behind the XMB, and for the songs picked in the Music column.
-    private(set) var volumePercent: Int
-    private(set) var playerVolumePercent: Int
+    @Published private(set) var volumePercent: Int
+    @Published private(set) var playerVolumePercent: Int
     /// The songs playing in order; empty while the one track behind the XMB goes round.
-    private(set) var queue: [String] = []
-    private(set) var order = XmbPlayOrder()
+    @Published private(set) var queue: [String] = []
+    @Published private(set) var order = XmbPlayOrder()
     /// Paused with the player's own Pause: nothing that starts the music by itself plays it again.
-    private(set) var userPaused = false
+    @Published private(set) var userPaused = false
     /// True once a song was picked this run: the player's music, at its volume, in place of the background's.
-    private(set) var chosen = false
+    @Published private(set) var chosen = false
     /// The name of the track chosen in Music Settings, or nil for the built-in one.
-    private(set) var customName: String?
+    @Published private(set) var customName: String?
     /// Goes up with each song that starts, for a screen following the song.
-    private(set) var trackSerial = 0
+    @Published private(set) var trackSerial = 0
 
-    @ObservationIgnored private var player: AVAudioPlayer?
-    @ObservationIgnored private var ended: PlayerEnd?
+    private var player: AVAudioPlayer?
+    private var ended: PlayerEnd?
     // A game or a video has the sound, or the XMB is not up.
-    @ObservationIgnored private var held = true
+    private var held = true
     /// A focused game's own music is playing in the track's place.
-    @ObservationIgnored private var previewing = false
-    @ObservationIgnored private var unplayable: Set<String> = []
-    @ObservationIgnored private var added: [String: URL] = [:]
-    @ObservationIgnored private var bookmarks: [String: Data] = [:]
+    private var previewing = false
+    private var unplayable: Set<String> = []
+    private var added: [String: URL] = [:]
+    private var bookmarks: [String: Data] = [:]
     /// Saved folders that did not open this run, such as one on a drive not plugged in; kept for a later run.
-    @ObservationIgnored private var unresolved: [Data] = []
-    @ObservationIgnored private var scans = 0
+    private var unresolved: [Data] = []
+    private var scans = 0
     /// How much of the set volume plays, 0...1: below 1 while the boot sound hands over to the music, and at 0 the
     /// song waits paused where it was.
-    @ObservationIgnored private var share: Float = 1
-    @ObservationIgnored private var fading: Task<Void, Never>?
+    private var share: Float = 1
+    private var fading: Task<Void, Never>?
 
     private enum Keys {
         static let enabled = "ui.libraryMusic"
@@ -658,7 +658,7 @@ import UniformTypeIdentifiers
         fading?.cancel()
         fading = Task { [weak self] in
             self?.setShare(0)
-            try? await Task.sleep(for: .milliseconds(600))
+            try? await sleepCompat(for: .milliseconds(600))
             await self?.fade(over: 2) { max($0, 0.01) }
             self?.setShare(1)
         }
@@ -679,7 +679,7 @@ import UniformTypeIdentifiers
             let v = Float(min((CACurrentMediaTime() - start) / seconds, 1))
             setShare(level(v))
             if v >= 1 { return }
-            try? await Task.sleep(for: .milliseconds(16))
+            try? await sleepCompat(for: .milliseconds(16))
         }
     }
 

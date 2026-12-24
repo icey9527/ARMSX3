@@ -4,12 +4,12 @@
 import SwiftUI
 import UIKit
 
-@MainActor @Observable final class DuoHinge {
+@MainActor final class DuoHinge: ObservableObject {
     static let shared = DuoHinge()
 
-    private(set) var present = false
+    @Published private(set) var present = false
     /// Half open: tabletop or book pose.
-    private(set) var partiallyOpen = false
+    @Published private(set) var partiallyOpen = false
 
     private init() {}
 
@@ -65,7 +65,7 @@ extension View {
         background {
             GeometryReader { geo in
                 let fold = geo.bookFold().map { $0.minX...$0.maxX }
-                Color.clear.onChange(of: fold, initial: true) { _, value in action(value) }
+                Color.clear.compatOnChange(of: fold, initial: true) { _, value in action(value) }
             }
             .background { DuoHingeReader() }
         }

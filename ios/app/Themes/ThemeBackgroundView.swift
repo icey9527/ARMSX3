@@ -7,7 +7,7 @@ struct ThemeBackgroundView: View {
     let folderName: String
     let fitMode: BackgroundFitMode
     let size: CGSize
-    @State private var model = ThemeLibraryModel.shared
+    @StateObject private var model = ThemeLibraryModel.shared
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var played: (folder: String, mode: ThemePlayMode)?
     @State private var lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
@@ -55,7 +55,7 @@ struct ThemeBackgroundView: View {
                 firstFrame = false
                 played = (entry.folderName, playback.mode)
             }
-            .onChange(of: stillReason) {
+            .compatOnChange(of: stillReason) {
                 // A new live view starts hidden again; the still shows until its first frame.
                 firstFrame = false
             }

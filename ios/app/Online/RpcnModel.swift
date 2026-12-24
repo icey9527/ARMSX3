@@ -2,61 +2,60 @@
 // The RPCN store the screens share. The typed password is never kept: only the secret the server accepted reaches the Keychain.
 
 import Foundation
-import Observation
 import UIKit
 
-@MainActor @Observable final class RpcnModel {
+@MainActor final class RpcnModel: ObservableObject {
     static let shared = RpcnModel()
 
-    private(set) var config: RpcnState.Config?
+    @Published private(set) var config: RpcnState.Config?
     /// The pane shows its unreadable state.
-    private(set) var configUnreadable = false
-    private(set) var status: RpcnState.Status?
-    private(set) var hasSecret = false
-    var notice: String?
-    private(set) var busy = false
+    @Published private(set) var configUnreadable = false
+    @Published private(set) var status: RpcnState.Status?
+    @Published private(set) var hasSecret = false
+    @Published var notice: String?
+    @Published private(set) var busy = false
     /// The password never lives here.
-    var username = ""
-    private(set) var secretHandedOver = false
+    @Published var username = ""
+    @Published private(set) var secretHandedOver = false
 
     /// The core's `Net › PSN status` is RPCN.
-    private(set) var onlinePlay = false
+    @Published private(set) var onlinePlay = false
     /// The switch turns it on with PSN status when it is not.
-    private(set) var internetConnected = false
+    @Published private(set) var internetConnected = false
     /// 0 none, 1 opening, 2 signed in, 3 failed.
-    private(set) var session = 0
+    @Published private(set) var session = 0
     /// Every open of the counted friends session is paired with exactly one close.
-    private(set) var sessionHeld = false
+    @Published private(set) var sessionHeld = false
     /// The session is held only while the pane shows, Online Play is on and a login is saved.
-    private(set) var paneVisible = false
+    @Published private(set) var paneVisible = false
 
     /// False whenever the answer is unknown.
-    private(set) var localNetworkDenied = false
+    @Published private(set) var localNetworkDenied = false
 
     /// Empty while no signed-in session is held.
-    private(set) var friends: [RpcnState.FriendRow] = []
-    var friendsNotice: String?
-    var friendPrompt: RpcnState.FriendRow?
+    @Published private(set) var friends: [RpcnState.FriendRow] = []
+    @Published var friendsNotice: String?
+    @Published var friendPrompt: RpcnState.FriendRow?
     /// The next row, else the previous, else Add Friend; the pane hands it to the navigation as its preferred focus.
-    private(set) var focusAfterRemoval: String?
+    @Published private(set) var focusAfterRemoval: String?
 
-    var serversNotice: String?
+    @Published var serversNotice: String?
     /// Opening or leaving it empties the notice line, as `form` does.
-    var addingServer = false {
+    @Published var addingServer = false {
         didSet { if addingServer != oldValue { notice = nil } }
     }
 
-    var serverPrompt: RpcnState.Host?
-    var confirmingServerReset = false
-    var confirmingTrophyDelete = false
-    private(set) var trophiesNotice: String?
+    @Published var serverPrompt: RpcnState.Host?
+    @Published var confirmingServerReset = false
+    @Published var confirmingTrophyDelete = false
+    @Published private(set) var trophiesNotice: String?
 
-    var confirmingSignOut = false
+    @Published var confirmingSignOut = false
     /// So form B shows the ordinary sign-in caption, not the missing-secret one.
-    private(set) var signedOut = false
+    @Published private(set) var signedOut = false
 
     /// Opening or leaving one empties the notice line, so a screen's refusal never shows on the pane.
-    var form: RpcnForm? {
+    @Published var form: RpcnForm? {
         didSet { if form != oldValue { notice = nil } }
     }
 
@@ -286,14 +285,14 @@ import UIKit
         return String(localized: "That name or address can't be used. Check it and try again.")
     }
 
-    private(set) var avatars: [RpcnState.AvatarItem] = []
-    private(set) var avatarUnusable = 0
+    @Published private(set) var avatars: [RpcnState.AvatarItem] = []
+    @Published private(set) var avatarUnusable = 0
     /// True until the list says otherwise, so the caption never flashes.
-    private(set) var avatarFirmware = true
-    private(set) var avatarsLoaded = false
+    @Published private(set) var avatarFirmware = true
+    @Published private(set) var avatarsLoaded = false
     /// Nil until read; `kind` is `default` when none is chosen.
-    private(set) var currentAvatar: RpcnState.AvatarItem?
-    var avatarNotice: String?
+    @Published private(set) var currentAvatar: RpcnState.AvatarItem?
+    @Published var avatarNotice: String?
     /// Bounded and filled on demand, so a library of thousands of avatars is never decoded at once.
     private let avatarImages: NSCache<NSString, UIImage> = {
         let cache = NSCache<NSString, UIImage>()

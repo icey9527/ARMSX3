@@ -52,13 +52,13 @@ struct TouchPadCard: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
-        .navigationDestination(isPresented: $showingLayouts) { PadLayoutsPage() }
+        .compatNavigationDestination(isPresented: $showingLayouts) { PadLayoutsPage() }
     }
 }
 
 // Default, My Layout and the presets. A tap makes one the layout every game without its own uses.
 struct PadLayoutsPage: View {
-    private var store: PadLayoutStore { PadLayoutStore.shared }
+    @ObservedObject private var store = PadLayoutStore.shared
     @State private var chosen: PadLayoutChoice?
     @State private var renaming: PadLayoutPreset?
     @State private var deleting: PadLayoutChoice?
@@ -102,7 +102,7 @@ struct PadLayoutsPage: View {
         .navigationTitle("Layouts")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
+            ToolbarItem(placement: .navigationBarTrailing) {
                 Button("Import", systemImage: "square.and.arrow.down") { picking = true }
             }
         }

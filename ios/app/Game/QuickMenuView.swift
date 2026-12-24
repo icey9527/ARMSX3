@@ -67,7 +67,7 @@ struct QuickMenuView: View {
     // A wide card gets two columns too, and in book pose they sit either side of the fold.
     @Environment(\.overlayWideCard) private var wideCard
     @Environment(\.overlayBookFold) private var bookFold
-    private var session: EmulatorSession { EmulatorSession.shared }
+    @ObservedObject private var session = EmulatorSession.shared
 
     var body: some View {
         if let slotPanel {
@@ -89,11 +89,11 @@ struct QuickMenuView: View {
                     header
                     hairline
                 }
-                ViewThatFits(in: .vertical) {
+                CompatViewThatFits(in: .vertical) {
                     cards
                     // Where they scroll, the indicator flashes on opening to say so.
                     ScrollView { cards }
-                        .scrollIndicatorsFlash(onAppear: true)
+                        .compatScrollIndicatorsFlash()
                 }
                 pinned {
                     hairline
@@ -274,9 +274,9 @@ struct QuickMenuView: View {
         .padding(.vertical, 8)
     }
 
-    private func footerButton(_ id: String, label: LocalizedStringResource, systemImage: String, colour: Color, filled: Bool,
+    private func footerButton(_ id: String, label: String, systemImage: String, colour: Color, filled: Bool,
                               action: @escaping () -> Void) -> some View {
-        let name = String(localized: label)
+        let name = String(localized: "\(label)")
         let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
         return Button(action: action) {
             Label(name, systemImage: systemImage)
@@ -377,9 +377,9 @@ struct LiveStepRow: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     // A literal label is a String Catalog key; a String label (a core setting's name) is shown as written.
-    init(navigationID: String, label: LocalizedStringResource, systemImage: String, value: String,
+    init(navigationID: String, label: String, systemImage: String, value: String,
          down: @escaping () -> Void, up: @escaping () -> Void) {
-        self.init(navigationID: navigationID, label: String(localized: label), systemImage: systemImage, value: value,
+        self.init(navigationID: navigationID, label: String(localized: "\(label)"), systemImage: systemImage, value: value,
                   down: down, up: up)
     }
 

@@ -93,23 +93,23 @@ struct XmbAddOn: Sendable {
     let isLicence: Bool
 }
 
-@MainActor @Observable final class XmbToolsStore {
+@MainActor final class XmbToolsStore: ObservableObject {
     static let shared = XmbToolsStore()
 
     enum Pick { case packages, patch }
 
     /// Every trophy set by title; nil while reading.
-    private(set) var trophySets: [TrophySet]?
+    @Published private(set) var trophySets: [TrophySet]?
     /// Each game's save states, newest first; nil while reading.
-    private(set) var states: [XmbSavedState]?
-    private(set) var licences: [URL] = []
+    @Published private(set) var states: [XmbSavedState]?
+    @Published private(set) var licences: [URL] = []
     /// Each game's add-ons by title ID and name; nil while reading.
-    private(set) var addOns: [(id: String, name: String, items: [XmbAddOn])]?
-    private(set) var patches: [String: [PatchRow]] = [:]
+    @Published private(set) var addOns: [(id: String, name: String, items: [XmbAddOn])]?
+    @Published private(set) var patches: [String: [PatchRow]] = [:]
     /// A state picked to boot from, taken by the game screen as it starts.
-    @ObservationIgnored var pendingState: (serial: String, path: String)?
-    @ObservationIgnored private var seenOpen: Set<String> = []
-    @ObservationIgnored private var patchesShown: String?
+    var pendingState: (serial: String, path: String)?
+    private var seenOpen: Set<String> = []
+    private var patchesShown: String?
 
     /// The state picked for `serial`, once.
     func takeState(serial: String) -> String? {

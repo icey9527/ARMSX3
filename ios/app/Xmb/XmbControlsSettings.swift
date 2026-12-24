@@ -4,15 +4,15 @@
 import SwiftUI
 
 /// The Controllers screen's model for the XMB's lists, and the hotkey listening for a chord.
-@MainActor @Observable final class XmbControlsStore {
+@MainActor final class XmbControlsStore: ObservableObject {
     static let shared = XmbControlsStore()
 
     /// All games' mapping, as the Settings screen edits it, so it never asks this game or all.
     let model = ControllersModel()
-    private(set) var hotkeyCapture: String?
-    @ObservationIgnored private var loaded = false
-    @ObservationIgnored private var hotkeyTimeout: Task<Void, Never>?
-    @ObservationIgnored private var observers: [NSObjectProtocol] = []
+    @Published private(set) var hotkeyCapture: String?
+    private var loaded = false
+    private var hotkeyTimeout: Task<Void, Never>?
+    private var observers: [NSObjectProtocol] = []
 
     private init() {
         // Pads come and go while the lists are up, so who holds each player is read again.
@@ -42,7 +42,7 @@ import SwiftUI
         hotkeyCapture = action
         hotkeyTimeout?.cancel()
         hotkeyTimeout = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(10))
+            try? await sleepCompat(for: .seconds(10))
             guard !Task.isCancelled, self?.hotkeyCapture == action else { return }
             router.cancelHotkeyCapture()
         }
