@@ -19,6 +19,7 @@ options:
   generateEmptyDirectories: false
   # English is the only shipped locale; the catalog is ios/app/Resources/Localizable.xcstrings.
   developmentLanguage: en
+  knownRegions: [en, zh-Hans]
 
 settings:
   base:
