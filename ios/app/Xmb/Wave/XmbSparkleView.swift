@@ -145,7 +145,7 @@ struct XmbSparkleView: UIViewRepresentable {
             let now = CACurrentMediaTime()
             let seconds = last == 0 ? 0 : Float(min(max(now - last, 0), 0.1))
             last = now
-            motion.read(orientation: view.window?.windowScene?.effectiveGeometry.interfaceOrientation ?? .portrait, time: now)
+            motion.read(orientation: view.window?.windowScene?.interfaceOrientation ?? .portrait, time: now)
             wind.step(seconds, push: motion.push, shake: motion.shake)
 
             // The wave's projection, which the particles' camera shares.

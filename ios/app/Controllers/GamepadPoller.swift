@@ -406,7 +406,7 @@ import UIKit
     private static func orientation() -> ScreenOrientation {
         let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
             .first { $0.activationState == .foregroundActive }
-        switch scene?.effectiveGeometry.interfaceOrientation {
+        switch scene?.interfaceOrientation {
         case .portraitUpsideDown: return .portraitUpsideDown
         case .landscapeLeft: return .landscapeLeft
         case .landscapeRight: return .landscapeRight
