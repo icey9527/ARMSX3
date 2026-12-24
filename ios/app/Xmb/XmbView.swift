@@ -546,7 +546,7 @@ private struct XmbSubList: View, Animatable {
                     if node.changed {
                         Text(verbatim: "  " + String(localized: "Not default"))
                             .font(firmware.font(size: 0.85 * m.subtitleFont))
-                            .fontWeight(.bold)
+                            .compatFontWeight(.bold)
                             .foregroundStyle(Self.notDefaultRed)
                     }
                 }
@@ -925,7 +925,7 @@ struct XmbIconView: View {
             image
                 .resizable()
                 .scaledToFit()
-                .fontWeight(.light)
+                .compatFontWeight(.light)
                 .foregroundStyle(.white.opacity(0.78 + 0.22 * solid))
                 .padding(geometry.size.height * 0.16)
                 .frame(width: geometry.size.width, height: geometry.size.height)

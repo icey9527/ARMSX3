@@ -322,7 +322,7 @@ struct OverlayHeader: View {
     private var titleText: some View {
         Text(title)
             .font(inline ? .callout : (compact ? .headline : .title3))
-            .fontWeight(.semibold)
+            .compatFontWeight(.semibold)
             .foregroundStyle(
                 textAppearance.normalColor
                     ?? OverlayTheme.textPrimary

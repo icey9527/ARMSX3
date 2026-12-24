@@ -348,3 +348,14 @@ extension Scene {
         }
     }
 }
+
+extension View {
+    @ViewBuilder
+    func compatFontWeight(_ weight: Font.Weight) -> some View {
+        if #available(iOS 16.0, *) {
+            fontWeight(weight)
+        } else {
+            self
+        }
+    }
+}
