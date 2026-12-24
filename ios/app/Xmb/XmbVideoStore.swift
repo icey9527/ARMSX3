@@ -200,7 +200,7 @@ import UIKit
         frames.appliesPreferredTrackTransform = true
         frames.maximumSize = CGSize(width: 320, height: 180)
         let at = CMTime(value: CMTimeValue(min(max(duration * 100, 0), 30_000_000)), timescale: 1_000_000)
-        guard let frame = try? await frames.image(at: at).image,
+        guard let frame = try? frames.copyCGImage(at: at, actualTime: nil),
               let jpeg = UIImage(cgImage: frame).jpegData(compressionQuality: 0.85),
               (try? jpeg.write(to: cache, options: .atomic)) != nil else { return Meta(durationMs: duration, thumb: nil) }
         return Meta(durationMs: duration, thumb: cache.path)
