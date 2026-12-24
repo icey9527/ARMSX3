@@ -87,7 +87,8 @@ jobs:
           if ! command -v ninja >/dev/null; then curl -fsSL -o ninja.zip "https://github.com/ninja-build/ninja/releases/download/v1.12.1/ninja-mac.zip" && unzip -oq ninja.zip && echo "$RUNNER_TEMP/tools" >> "$GITHUB_PATH"; fi
           if ! command -v ccache >/dev/null; then curl -fsSL -o ccache.tar.gz "https://github.com/ccache/ccache/releases/download/v4.10.2/ccache-4.10.2-darwin.tar.gz" && tar xzf ccache.tar.gz && cp ccache-4.10.2-darwin/ccache . && echo "$RUNNER_TEMP/tools" >> "$GITHUB_PATH"; fi
           cd "$GITHUB_WORKSPACE"
-          for t in xcodegen ldid; do echo "tool $t: $(command -v $t || echo missing)"; command -v $t >/dev/null || brew install --force-bottle $t; done
+          if ! command -v xcodegen >/dev/null; then curl -fsSL -o "$RUNNER_TEMP/tools/xcodegen.zip" "https://github.com/yonaskolb/XcodeGen/releases/download/2.49.1/xcodegen.zip" && unzip -oq "$RUNNER_TEMP/tools/xcodegen.zip" -d "$RUNNER_TEMP/tools" && echo "$RUNNER_TEMP/tools/xcodegen/bin" >> "$GITHUB_PATH"; fi
+          if ! command -v ldid >/dev/null; then brew install ldid || true; fi
           rustup target add aarch64-apple-ios
           xcodebuild -version
       - name: Fetch the submodules
