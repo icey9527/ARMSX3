@@ -42,7 +42,7 @@ jobs:
           HOMEBREW_NO_INSTALL_CLEANUP: "1"
           HOMEBREW_NO_ANALYTICS: "1"
         run: |
-          for t in cmake ninja ccache; do command -v $t >/dev/null || brew install $t; done; command -v gtimeout >/dev/null || brew install coreutils
+          for t in cmake ninja ccache; do echo "tool $t: $(command -v $t || echo missing)"; command -v $t >/dev/null || brew install --force-bottle $t || brew install $t; done
           rustup target add aarch64-apple-ios
       - name: Fetch the LLVM sources
         run: bash ios/scripts/bootstrap-submodules.sh --with-llvm
@@ -76,7 +76,7 @@ jobs:
           HOMEBREW_NO_INSTALL_CLEANUP: "1"
           HOMEBREW_NO_ANALYTICS: "1"
         run: |
-          for t in cmake ninja xcodegen ccache ldid; do command -v $t >/dev/null || brew install $t; done
+          for t in cmake ninja xcodegen ccache ldid; do echo "tool $t: $(command -v $t || echo missing)"; command -v $t >/dev/null || brew install --force-bottle $t || brew install $t; done
           rustup target add aarch64-apple-ios
           xcodebuild -version
       - name: Fetch the submodules

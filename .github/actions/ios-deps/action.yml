@@ -85,7 +85,7 @@ runs:
         CMAKE_C_COMPILER_LAUNCHER: ccache
         CMAKE_CXX_COMPILER_LAUNCHER: ccache
       # Stops before the job's own limit so the compile cache below is still saved. Needs coreutils.
-      run: gtimeout 19000 bash ios/scripts/build-llvm-ios.sh
+      run: bash ios/scripts/build-llvm-ios.sh
 
     - name: Save the LLVM compile cache
       if: always() && inputs.build == 'true' && steps.llvm.outputs.cache-hit != 'true'
