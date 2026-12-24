@@ -256,6 +256,17 @@ bool try_to_string(std::string* out, f64 value, std::string_view name)
 {
 	std::array<char, 32> str{};
 
+#if defined(__IPHONE_OS_VERSION_MIN_REQUIRED) && __IPHONE_OS_VERSION_MIN_REQUIRED < 160300
+	// Floating-point std::to_chars is iOS 16.3+; ios15-compat uses snprintf.
+	const int len = std::snprintf(str.data(), str.size(), "%f", value);
+	if (len > 0 && static_cast<std::size_t>(len) < str.size())
+	{
+		if (out) *out = std::string(str.data(), static_cast<std::size_t>(len));
+		return true;
+	}
+	if (out) cfg_log.error("cfg::try_to_string('%s'): could not convert value '%f' to string", name, value);
+	return false;
+#else
 	if (auto [ptr, ec] = std::to_chars(str.data(), str.data() + str.size(), value, std::chars_format::fixed); ec == std::errc())
 	{
 		if (out) *out = std::string(str.data(), ptr);
@@ -266,6 +277,7 @@ bool try_to_string(std::string* out, f64 value, std::string_view name)
 		if (out) cfg_log.error("cfg::try_to_string('%s'): could not convert value '%f' to string. error='%s'", name, value, std::make_error_code(ec).message());
 		return false;
 	}
+#endif
 }
 
 bool cfg::try_to_enum_value(u64* out, decltype(&fmt_class_string<int>::format) func, std::string_view value, std::string_view name)
