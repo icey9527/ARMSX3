@@ -18,7 +18,12 @@
 #include <unistd.h>
 #include <fcntl.h>
 #elif __APPLE__
+// os_sync_wait_on_address is only strongly linked from iOS 17.4; below that
+// (ios15-compat down-port) the futex_manager fallback below is used instead.
+#if !defined(__IPHONE_OS_VERSION_MIN_REQUIRED) || __IPHONE_OS_VERSION_MIN_REQUIRED >= 170400
+#define ARMSX3_HAVE_OS_SYNC 1
 #include <os/os_sync_wait_on_address.h>
+#endif
 #endif
 
 #ifdef _WIN32
@@ -78,7 +83,7 @@ inline int futex(volatile void* uaddr, int futex_op, uint val, const timespec* t
 {
 #ifdef __linux__
 	return syscall(SYS_futex, uaddr, futex_op, static_cast<int>(val), timeout, nullptr, static_cast<int>(mask));
-#elif __APPLE__
+#elif defined(__APPLE__) && defined(ARMSX3_HAVE_OS_SYNC)
 	switch (futex_op)
 	{
 	case FUTEX_WAIT_PRIVATE:

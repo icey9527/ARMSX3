@@ -1,0 +1,152 @@
+name: ARMSX3 iOS 15 (TrollStore)
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish_release:
+        description: "发布 Release（TIPA、IPA、源码）"
+        type: boolean
+        default: false
+      version:
+        description: "Release 标签（如 v0.0.5-ios15-compat）"
+        required: false
+        default: "v0.0.5-ios15-compat"
+      runner:
+        description: "macOS runner"
+        required: false
+        default: "macos-26-intel"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: armsx3-ios15-${{ github.ref }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  ios-deps:
+    name: iOS dependencies
+    runs-on: ${{ inputs.runner || 'macos-26-intel' }}
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Install tools
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: "1"
+          HOMEBREW_NO_INSTALL_CLEANUP: "1"
+          HOMEBREW_NO_ANALYTICS: "1"
+        run: |
+          brew install cmake ninja ccache coreutils
+          rustup target add aarch64-apple-ios
+      - name: Fetch the LLVM sources
+        run: bash ios/scripts/bootstrap-submodules.sh --with-llvm
+      - uses: ./.github/actions/ios-deps
+        with:
+          build: 'true'
+
+  ios:
+    name: iOS 15
+    needs: ios-deps
+    runs-on: ${{ inputs.runner || 'macos-26-intel' }}
+    timeout-minutes: 360
+    env:
+      CCACHE_DIR: ${{ github.workspace }}/.ccache
+      CCACHE_MAXSIZE: 2G
+      CCACHE_SLOPPINESS: include_file_mtime,include_file_ctime,time_macros,pch_defines
+      CCACHE_COMPILERCHECK: content
+      CCACHE_BASEDIR: ${{ github.workspace }}
+      CCACHE_NOHASHDIR: "true"
+      CMAKE_C_COMPILER_LAUNCHER: ccache
+      CMAKE_CXX_COMPILER_LAUNCHER: ccache
+      CMAKE_OBJC_COMPILER_LAUNCHER: ccache
+      CMAKE_OBJCXX_COMPILER_LAUNCHER: ccache
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Install tools
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: "1"
+          HOMEBREW_NO_INSTALL_CLEANUP: "1"
+          HOMEBREW_NO_ANALYTICS: "1"
+        run: |
+          brew install cmake ninja xcodegen ccache ldid
+          rustup target add aarch64-apple-ios
+          xcodebuild -version
+      - name: Fetch the submodules
+        run: bash ios/scripts/bootstrap-submodules.sh --with-llvm
+      - uses: ./.github/actions/ios-deps
+      - name: Restore ccache
+        id: ccache
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ env.CCACHE_DIR }}
+          key: ccache-ios15-core-${{ runner.arch }}-${{ github.sha }}
+          restore-keys: ccache-ios15-core-${{ runner.arch }}-
+      - name: Configure the core
+        run: bash ios/configure.sh ios-llvm
+      - name: Build the core
+        run: |
+          ccache -z || true
+          cmake --build ios/build/ios-llvm --target rpcs3_emu armsx3_bridge armsx3_ios_render -- -j 4
+          bash ios/scripts/collect-ios-archives.sh ios-llvm
+          ccache -sv >> "$GITHUB_STEP_SUMMARY" || true
+      - name: Save ccache
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ env.CCACHE_DIR }}
+          key: ${{ steps.ccache.outputs.cache-primary-key }}
+      - name: Build the unsigned IPA
+        run: SIGN=0 bash ios/scripts/build-ios-ipa.sh
+      - name: Show the compiler errors
+        if: failure()
+        run: |
+          grep -n "error:" ios/build/ipa/xcodebuild-Release.log | head -60 | cut -c1-400 || true
+          ls ios/build/ipa/ || true
+      - name: Package TIPA with TrollStore entitlements
+        run: |
+          TAG="${{ inputs.version }}"
+          IPA=ios/build/ipa/ARMSX3-Release-ios-llvm-unsigned.ipa
+          test -f "$IPA"
+          mkdir -p dist pkg && cd pkg && unzip -q "../$IPA"
+          APP=$(ls -d Payload/*.app | head -1)
+          EXE=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$APP/Info.plist")
+          echo "MinimumOSVersion: $(/usr/libexec/PlistBuddy -c 'Print :MinimumOSVersion' "$APP/Info.plist")"
+          if [ -d "$APP/Frameworks" ]; then
+            find "$APP/Frameworks" -type f \( -name '*.dylib' -o -perm -111 \) -exec ldid -S {} \; || true
+          fi
+          ldid -S"$GITHUB_WORKSPACE/ios/app/ARMSX3.entitlements" "$APP/$EXE"
+          ldid -e "$APP/$EXE"
+          zip -qry "../dist/ARMSX3-iOS15-$TAG.ipa" Payload
+          cd ..
+          cp "dist/ARMSX3-iOS15-$TAG.ipa" "dist/ARMSX3-iOS15-$TAG.tipa"
+          tar --exclude=./.git --exclude=./ios/build --exclude=./ios/build-deps --exclude=./.ccache -czf "dist/ARMSX3-iOS15-$TAG-source.tar.gz" .
+          ls -la dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: armsx3-ios15
+          path: dist/*
+          if-no-files-found: error
+      - name: Publish release
+        if: inputs.publish_release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.version }}
+          name: ARMSX3 for iOS 15 (${{ inputs.version }})
+          target_commitish: ${{ github.sha }}
+          files: dist/*
+          body: |
+            ARMSX3 向下移植：官方 ARMSX3 iOS（部署目标 17.4）-> iOS / iPadOS 15.2+（含 15.5/15.6），TrollStore 安装，JIT 走 dynamic-codesigning，中文化。
+
+            - `.tipa` - 用 TrollStore 安装
+            - `.ipa` - 同一个包
+            - `-source.tar.gz` - 本次构建源码（GPL-2.0）
+
+            未实机验证。已知限制见仓库 ios15-compat 分支说明。

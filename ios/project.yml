@@ -14,7 +14,7 @@ options:
   bundleIdPrefix: com.armsx3
   deploymentTarget:
     # 17.4 is where os_sync_wait_on_address stops weak-linking; keep it equal to IOS_DEPLOYMENT_TARGET in configure.sh.
-    iOS: "17.4"
+    iOS: "15.2"
   createIntermediateGroups: true
   generateEmptyDirectories: false
   # English is the only shipped locale; the catalog is ios/app/Resources/Localizable.xcstrings.
@@ -189,7 +189,7 @@ targets:
         SWIFT_VERSION: "5.0"
         CODE_SIGN_ENTITLEMENTS: jit-enabler/JITEnabler.entitlements
         CODE_SIGN_STYLE: Automatic
-        IPHONEOS_DEPLOYMENT_TARGET: "17.4"
+        IPHONEOS_DEPLOYMENT_TARGET: "15.2"
         INFOPLIST_FILE: jit-enabler/JITEnablerExtension/Info.plist
         GENERATE_INFOPLIST_FILE: NO
 

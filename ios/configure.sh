@@ -4,7 +4,7 @@
 # Usage: ios/configure.sh <config> [extra cmake args...]   or   ios/configure.sh --help
 #
 # Configurations: ios-nollvm (arm64-ios, interpreter only) and ios-llvm (arm64-ios with the LLVM from ios/scripts/build-llvm-ios.sh).
-# Environment: IOS_DEPLOYMENT_TARGET (default 17.4), BUILD_DIR (default ios/build/<config>), CMAKE (default cmake on PATH).
+# Environment: IOS_DEPLOYMENT_TARGET (default 15.2), BUILD_DIR (default ios/build/<config>), CMAKE (default cmake on PATH).
 # With no argument or an unknown configuration it prints this header and exits non-zero.
 set -euo pipefail
 
@@ -104,7 +104,7 @@ IOS_FLAGS=(
 	# CMake needs only CMAKE_SYSTEM_NAME for iOS, so there is no toolchain file to hold a second set of overrides.
 	-DCMAKE_SYSTEM_NAME=iOS
 	-DCMAKE_OSX_SYSROOT=iphoneos
-	-DCMAKE_OSX_DEPLOYMENT_TARGET="${IOS_DEPLOYMENT_TARGET:-17.4}"
+	-DCMAKE_OSX_DEPLOYMENT_TARGET="${IOS_DEPLOYMENT_TARGET:-15.2}"
 	# Also makes 3rdparty/DetectArchitecture.cmake return before any probe that cannot run.
 	-DCMAKE_OSX_ARCHITECTURES=arm64
 	# Keep try_compile building a static library, because linking an executable fails when cross-compiling to iOS.

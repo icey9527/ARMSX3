@@ -15,7 +15,7 @@ OUT="${TREE}/out"
 TARGET="aarch64-apple-ios"
 FEATURES="debug_proxy dvt rsd remote_pairing tunnel_tcp_stack rustcrypto mobile_image_mounter tss cryptexd"
 
-export IPHONEOS_DEPLOYMENT_TARGET="17.4"
+export IPHONEOS_DEPLOYMENT_TARGET="15.2"
 export CARGO_TARGET_DIR="${ROOT}/${TREE}/cargo-target"
 
 for tool in git cargo rustup; do

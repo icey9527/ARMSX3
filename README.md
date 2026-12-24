@@ -1,3 +1,5 @@
+> **iOS 15 向下移植（ios15-compat 分支）**：本分支是 [ARMSX2/ARMSX3](https://github.com/ARMSX2/ARMSX3) 官方 iOS 版（部署目标 17.4）的向下移植，目标 iOS / iPadOS 15.2+（含 15.5/15.6）TrollStore 设备，带中文化。原项目与作者信息见下方原文，未作改动。
+
 ARMSX3
 ======
 

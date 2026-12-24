@@ -18,7 +18,7 @@ OUT="${ROOT_DIR}/ios/build-deps/librashader-ios"
 DYLIB="${OUT}/librashader.dylib"
 
 # Equal to IOS_DEPLOYMENT_TARGET in configure.sh; unset, rustc links for iOS 10 and the dylib dies at load on ___chkstk_darwin.
-export IPHONEOS_DEPLOYMENT_TARGET=17.4
+export IPHONEOS_DEPLOYMENT_TARGET=15.2
 
 fail() {
 	echo "build-librashader-ios: FAIL $1" >&2
@@ -50,7 +50,7 @@ install_name_tool -id @rpath/librashader.dylib "${DYLIB}"
 
 BUILD_INFO="$(vtool -show-build "${DYLIB}")"
 grep -q 'platform IOS$' <<<"${BUILD_INFO}" || fail "check: the dylib's platform is not IOS"
-grep -q 'minos 17.4$' <<<"${BUILD_INFO}" || fail "check: the dylib's minos is not 17.4"
+grep -q 'minos 15.2$' <<<"${BUILD_INFO}" || fail "check: the dylib's minos is not 15.2"
 nm -gU "${DYLIB}" | grep -q ' _libra_vk_filter_chain_create$' || fail "check: _libra_vk_filter_chain_create is not exported"
 FOREIGN="$(otool -L "${DYLIB}" | tail -n +2 | grep -vE '^[[:space:]]+(/usr/lib/|/System/|@rpath/librashader\.dylib )' || true)"
 [[ -z "${FOREIGN}" ]] || fail "check: the dylib depends on something outside /usr/lib and /System: ${FOREIGN}"
