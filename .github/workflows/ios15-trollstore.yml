@@ -116,7 +116,9 @@ jobs:
           path: ${{ env.CCACHE_DIR }}
           key: ${{ steps.ccache.outputs.cache-primary-key }}
       - name: Build the unsigned IPA
-        run: SIGN=0 bash ios/scripts/build-ios-ipa.sh
+        run: |
+          xcodebuild -downloadComponent MetalToolchain || true
+          SIGN=0 bash ios/scripts/build-ios-ipa.sh
       - name: Show the compiler errors
         if: failure()
         run: |
