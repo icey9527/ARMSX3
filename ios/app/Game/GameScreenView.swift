@@ -110,7 +110,7 @@ struct GameScreenView: View {
     var body: some View {
         renderArea
             .statusBarHidden()
-            .persistentSystemOverlays(.hidden)
+            .compatPersistentSystemOverlaysHidden()
             .background { GamePointerLockAnchor() }
             // First, so the touch pad and the menu button above it keep their touches.
             .overlay {
@@ -553,8 +553,8 @@ struct GameScreenView: View {
                     if !held { AimFeed.shared.pen(false, from: .screen) }
                 }
                 // An iPad mouse without pointer lock aims where its pointer is, so a click never jumps the aim.
-                .onContinuousHover(coordinateSpace: .global) { phase in
-                    if case .active(let at) = phase, !KeyboardMouseFeed.deltasAim {
+                .compatOnContinuousHover { at in
+                    if !KeyboardMouseFeed.deltasAim {
                         AimFeed.shared.touch(at: at, imageRect: AimFeed.shared.imageRect)
                     }
                 }

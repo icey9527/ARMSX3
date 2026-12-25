@@ -401,25 +401,21 @@ enum MenuButtonVisibility: String, CaseIterable {
 extension SettingsStore {
     var controllerFocusBoxStyle: ControllerFocusBoxStyle {
         get {
-            access(keyPath: \.controllerFocusBoxStyle)
             return defaults.string(forKey: Self.key("controllerFocusBoxStyle")).flatMap(ControllerFocusBoxStyle.init(rawValue:)) ?? .neonBlue
         }
         set {
-            withMutation(keyPath: \.controllerFocusBoxStyle) {
-                defaults.set(newValue.rawValue, forKey: Self.key("controllerFocusBoxStyle"))
-            }
+            objectWillChange.send()
+            defaults.set(newValue.rawValue, forKey: Self.key("controllerFocusBoxStyle"))
         }
     }
 
     var controllerNavigationFocusAnimation: ControllerNavigationFocusTravelStyle {
         get {
-            access(keyPath: \.controllerNavigationFocusAnimation)
             return defaults.string(forKey: Self.key("controllerNavigationFocusAnimation")).flatMap(ControllerNavigationFocusTravelStyle.init(rawValue:)) ?? .easeOutBack
         }
         set {
-            withMutation(keyPath: \.controllerNavigationFocusAnimation) {
-                defaults.set(newValue.rawValue, forKey: Self.key("controllerNavigationFocusAnimation"))
-            }
+            objectWillChange.send()
+            defaults.set(newValue.rawValue, forKey: Self.key("controllerNavigationFocusAnimation"))
         }
     }
 

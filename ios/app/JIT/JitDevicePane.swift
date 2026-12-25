@@ -528,8 +528,8 @@ struct JitOffScreen: View {
             JitDevicePane(host: .jitOff, controller: SettingsControllerContext(input: controllerInput), onBack: { false })
                 #if ARMSX3_TESTER
                 .toolbar {
-                    if let onBrowse {
-                        ToolbarItem(placement: .navigationBarLeading) {
+                    ToolbarItem(placement: .navigationBarLeading) {
+                        if let onBrowse {
                             Button("Browse without JIT", action: onBrowse)
                                 .controllerAccessibilityActionTarget(id: "jitoff.browse", label: "Browse without JIT", action: onBrowse)
                         }
@@ -646,8 +646,8 @@ struct JitDevicePane: View {
         }
         // Here rather than on JitOffScreen so the button joins this pane's controller scope.
         .toolbar {
-            if host == .jitOff && DiagnosticsSession.shared.current != nil {
-                ToolbarItem(placement: .navigationBarTrailing) {
+            ToolbarItem(placement: .navigationBarTrailing) {
+                if host == .jitOff && DiagnosticsSession.shared.current != nil {
                     Button("Report") { openReport() }
                         .controllerAccessibilityActionTarget(id: "jitoff.report", label: String(localized: "Report")) { openReport() }
                 }

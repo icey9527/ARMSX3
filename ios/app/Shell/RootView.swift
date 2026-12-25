@@ -2728,26 +2728,6 @@ private struct NativeMenuTabBar: UIViewRepresentable {
         }
     }
 
-    func sizeThatFits(
-        _ proposal: ProposedViewSize,
-        uiView: LegacyCompatibleMenuTabBar,
-        context: Context
-    ) -> CGSize? {
-        // An overlay dismissal can briefly give SwiftUI a nil/zero proposal.
-        // Retain the container width instead of the tab bar's prior intrinsic
-        // width, which fixes the post-stop narrow bar until the next tab swap.
-        // The current UIWindow is authoritative. Taking the maximum with the
-        // view's previous bounds retained a landscape width after rotating to
-        // portrait; trusting a transient SwiftUI proposal first caused the bar
-        // to squeeze while retained tabs swapped.
-        let width = uiView.resolvedMeasurementWidth(
-            windowWidth: uiView.safeWindowWidth,
-            containerWidth: uiView.superview?.bounds.width ?? 0,
-            boundsWidth: uiView.bounds.width,
-            proposalWidth: proposal.width ?? 0
-        )
-        return CGSize(width: width, height: layout.height)
-    }
 
     private var configurationKey: String {
         "\(controllerNavigationEnabled)|\(isCompactHeight)|\(accentColor)|\(secondaryTextColor)|\(layout.height)|\(layout.iconScale)|\(layout.labelScale)|\(layout.showsLabels)|\(titles.joined(separator: "\u{1F}"))"

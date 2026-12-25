@@ -28,7 +28,7 @@ struct RpcnField: View {
                 Text(verbatim: label).foregroundStyle(OverlayTheme.textPrimary).fixedSize()
                 HStack(spacing: 0) {
                     Group {
-                        let prompt = Text("Required").foregroundStyle(OverlayTheme.textSecondary)
+                        let prompt = Text("Required")
                         if secure && !shows {
                             SecureField(text: $text, prompt: prompt) { Text(verbatim: label) }
                         } else {

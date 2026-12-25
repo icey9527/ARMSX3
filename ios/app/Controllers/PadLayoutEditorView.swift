@@ -96,7 +96,7 @@ struct PadLayoutEditorView: View {
             }
             .overlay(alignment: .top) { barStack }
             // The pad's own space has the same origin, but the bar is outside it.
-            .coordinateSpace(.named(Self.space))
+            .coordinateSpace(name: Self.space)
             .environment(\.padEditor, editor)
             .padding(.leading, even - inset.leading)
             .padding(.trailing, even - inset.trailing)
@@ -149,7 +149,7 @@ struct PadLayoutEditorView: View {
                 editor.selected = nil
             }
             .gesture(
-                MagnifyGesture()
+                MagnificationGesture()
                     .updating($canvasPinch) { _, pinching, _ in pinching = true }
                     .onChanged { value in
                         if let piece = editor.selected { editor.resize(piece, by: value.magnification) }
@@ -884,7 +884,7 @@ private struct PadPiecePanel: View {
                 .frame(width: 44, height: 44)
                 .contentShape(Rectangle())
         }
-        .buttonRepeatBehavior(.enabled)
+        .compatButtonRepeatBehaviorEnabled()
         .accessibilityLabel(Text(name))
     }
 
@@ -1037,7 +1037,7 @@ struct PadPieceEditOverlay: View {
                             .onChanged { editor.drag(piece, by: $0.translation) }
                     )
                     .simultaneousGesture(
-                        MagnifyGesture()
+                        MagnificationGesture()
                             .updating($pinching) { _, pinching, _ in pinching = true }
                             .onChanged { editor.resize(piece, by: $0.magnification) }
                     )

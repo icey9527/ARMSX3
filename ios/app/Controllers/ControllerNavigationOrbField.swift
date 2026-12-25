@@ -2616,9 +2616,7 @@ struct ControllerNavigationAnimatedOrbField: View {
     private func scheduleTransitionCompletion(after duration: TimeInterval) {
         transitionCompletionTask?.cancel()
         transitionCompletionTask = Task { @MainActor in
-            try? await Task.sleep(
-                for: .milliseconds(Int((duration * 1_000).rounded()))
-            )
+            try? await Task.sleep(nanoseconds: UInt64(max(0, duration) * 1_000_000_000))
             guard !Task.isCancelled else { return }
             completeTransition(at: Date.timeIntervalSinceReferenceDate)
         }

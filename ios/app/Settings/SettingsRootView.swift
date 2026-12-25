@@ -591,8 +591,10 @@ struct SettingsPaneDestination: View {
                 }
             }
             .toolbar {
-                if inGameScopeBar {
-                    ToolbarItem(placement: .navigationBarTrailing) { SettingsScopePicker(model: model, compact: inGameScopeCompact).fixedSize() }
+                ToolbarItem(placement: .navigationBarTrailing) {
+                    if inGameScopeBar {
+                        SettingsScopePicker(model: model, compact: inGameScopeCompact).fixedSize()
+                    }
                 }
             }
     

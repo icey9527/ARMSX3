@@ -106,7 +106,7 @@ extension View {
 
     /// navigationDestination(item:)（iOS 16+）的替身。
     @ViewBuilder
-    func compatNavigationDestination<Item: Identifiable, Destination: View>(
+    func compatNavigationDestination<Item: Identifiable & Hashable, Destination: View>(
         item: Binding<Item?>,
         @ViewBuilder destination: @escaping (Item) -> Destination
     ) -> some View where Item.ID: Hashable {

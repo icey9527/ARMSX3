@@ -226,8 +226,8 @@ struct SetupStepPage: View {
         .navigationBarBackButtonHidden(steps.installs.busy)
         // Setup runs before Settings can be opened, so this is the only way to a report.
         .toolbar {
-            if DiagnosticsSession.shared.current != nil {
-                ToolbarItem(placement: .navigationBarTrailing) {
+            ToolbarItem(placement: .navigationBarTrailing) {
+                if DiagnosticsSession.shared.current != nil {
                     Button("Report") { sheet = .report }
                         .controllerAccessibilityActionTarget(id: "setup.report", label: String(localized: "Report")) { sheet = .report }
                 }

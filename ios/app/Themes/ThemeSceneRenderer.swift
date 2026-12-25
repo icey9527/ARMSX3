@@ -40,6 +40,11 @@ final class ThemeSceneRenderer {
     private static let MAX_LIGHTS = 4
     private static let CUTOUT_ALPHA: Float = 0.5
     private static let MAX_TEXTURE_SIDE = 16384
+
+    private static func supportsBC(_ device: MTLDevice) -> Bool {
+        if #available(iOS 16.4, *) { return device.supportsBCTextureCompression }
+        return false
+    }
     private static let MAX_PICTURE_SIDE = 4096
 
     /// For the smoke scenes' release witness.
@@ -108,7 +113,7 @@ final class ThemeSceneRenderer {
 
         let drawn = scene.actors.filter { $0.drawable }
         let unique = drawn.compactMap { $0.source.material?.texture }
-        let plan = ThemeTexturePlan.make(textures: unique, supportsBC: device.supportsBCTextureCompression,
+        let plan = ThemeTexturePlan.make(textures: unique, supportsBC: Self.supportsBC(device),
                                          maxTextureSide: Self.MAX_TEXTURE_SIDE, forced: forcedPath)
         texturePath = plan.dxtPath
 

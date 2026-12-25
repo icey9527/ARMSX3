@@ -29,13 +29,7 @@ struct DuoHingeReader: UIViewRepresentable {
     func makeUIView(context: Context) -> UIView {
         let view = UIView()
         view.isUserInteractionEnabled = false
-        if #available(iOS 27.1, *) {
-            view.addInteraction(UIHingeInteraction { _, update in
-                // An update with no hinge comes from a reader leaving its window and says nothing about the hinge.
-                guard let status = update.hinge?.status else { return }
-                DuoHinge.shared.set(present: status != .unknown, partiallyOpen: status == .partiallyOpen)
-            })
-        }
+        // UIHingeInteraction 需要 iOS 27.1 SDK，本构建 SDK 没有该符号；15.6 设备无铰链，跳过。
         return view
     }
 
@@ -45,9 +39,8 @@ struct DuoHingeReader: UIViewRepresentable {
 extension GeometryProxy {
     /// The fold while the hinge is half open, in this proxy's space; nil when flat, closed, or before iOS 27.1.
     @MainActor func halfOpenFold() -> CGRect? {
-        guard DuoHinge.shared.partiallyOpen, #available(iOS 27.1, *) else { return nil }
-        let bounds = CGRect(origin: .zero, size: size)
-        return reservedRegions(kind: .division).first { $0.isActive && $0.frame.intersects(bounds) }?.frame
+        // reservedRegions 需要 iOS 27.1 SDK；15.6 无铰链，恒 nil。
+        return nil
     }
 
     @MainActor func tabletopFold() -> CGRect? {

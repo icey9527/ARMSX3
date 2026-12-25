@@ -24,7 +24,7 @@ struct TouchPadCard: View {
                 showingLayouts = true
             }
             OverlayToggleRow(controllerNavigationID: "settings.controllers.touch.vibrate", label: "Vibrate on Press",
-                             systemImage: "iphone.radiowaves.left.and.right", isOn: Bindable(SettingsStore.shared).padVibrates)
+                             systemImage: "iphone.radiowaves.left.and.right", isOn: Binding(get: { SettingsStore.shared.padVibrates }, set: { SettingsStore.shared.padVibrates = $0 }))
             OverlayActionRow(controllerNavigationID: "settings.controllers.touch.menubutton", label: "Menu Button",
                              systemImage: "line.3.horizontal", trailingValue: SettingsStore.shared.menuButtonVisibility.title,
                              keepsTrailingValue: true) {

@@ -765,7 +765,7 @@ final class MenuControllerInputRouter: ObservableObject {
         schedulePendingNavigationSessionEntryIfReady()
     }
 
-    @Published private var frontmostManualNavigationCapture: (
+    private var frontmostManualNavigationCapture: (
         key: String,
         value: ManualNavigationCapture
     )? {
@@ -1512,9 +1512,7 @@ final class MenuControllerInputRouter: ObservableObject {
                       self.canChangeMainMenuTheme else { return }
                 guard self.publishThemePresetRequest(step: step) else { return }
                 do {
-                    try await Task.sleep(
-                        for: .milliseconds(repeatInterval)
-                    )
+                    try await Task.sleep(nanoseconds: UInt64(max(0, repeatInterval)) * 1_000_000)
                 } catch {
                     return
                 }
@@ -2133,7 +2131,7 @@ final class MenuControllerInputRouter: ObservableObject {
             }
     }
 
-    @Published private var frontmostNavigationSessionEntry: (
+    private var frontmostNavigationSessionEntry: (
         key: UUID,
         value: NavigationSessionTarget
     )? {

@@ -8,7 +8,10 @@ final class ARMSX3AppDelegate: NSObject, UIApplicationDelegate {
         didSet {
             guard landscapeOnly != oldValue else { return }
             for case let scene as UIWindowScene in UIApplication.shared.connectedScenes {
-                for window in scene.windows { window.rootViewController?.setNeedsUpdateOfSupportedInterfaceOrientations() }
+                for window in scene.windows {
+                    if #available(iOS 16.0, *) { window.rootViewController?.setNeedsUpdateOfSupportedInterfaceOrientations() }
+                    else { UIViewController.attemptRotationToDeviceOrientation() }
+                }
                 if landscapeOnly, #available(iOS 16.0, *) { scene.requestGeometryUpdate(.iOS(interfaceOrientations: .landscape)) }
             }
         }

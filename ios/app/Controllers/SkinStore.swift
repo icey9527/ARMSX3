@@ -239,8 +239,8 @@ struct SkinsPaneView: View {
     @State private var removing: InstalledSkin?
     @State private var busy = false
 
-    var body: some View {
-        SettingsPage {
+    @ViewBuilder
+    private var installedCard: some View {
             OverlaySectionCard(title: String(localized: "Installed")) {
                 // Graphite is the bundled grey art and stays the default; Ghost is the drawn, see-through look.
                 OverlayActionRow(controllerNavigationID: "settings.skins.default", label: String(localized: "Graphite"),
@@ -268,8 +268,13 @@ struct SkinsPaneView: View {
                     .foregroundStyle(OverlayTheme.textSecondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
+    }
+
+    var body: some View {
+        SettingsPage {
+            installedCard
             OverlaySectionCard(title: String(localized: "Button Opacity")) {
-                Slider(value: Bindable(SettingsStore.shared).padOpacity, in: 0.2...1) { Text("Button Opacity") }
+                Slider(value: Binding(get: { SettingsStore.shared.padOpacity }, set: { SettingsStore.shared.padOpacity = $0 }), in: 0.2...1) { Text("Button Opacity") }
                 Text("Lower lets more of the game show through the touch buttons. A pressed button always lights up fully.")
                     .font(.subheadline)
                     .foregroundStyle(OverlayTheme.textSecondary)

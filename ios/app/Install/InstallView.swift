@@ -95,8 +95,8 @@ struct InstallView: View {
             .navigationTitle("Install")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                if showsDone {
-                    ToolbarItem(placement: .navigationBarLeading) {
+                ToolbarItem(placement: .navigationBarLeading) {
+                    if showsDone {
                         Button("Done") { dismiss() }.disabled(model.busy)
                     }
                 }

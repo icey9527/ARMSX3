@@ -133,38 +133,48 @@ struct PresetsView: View {
     private var target: String { settings.scope == .game ? settings.gameTitle : String(localized: "All Games") }
     private var changed: Int { settings.dump.map { SettingsModel.changedCount($0.leaves, scope: settings.scope) } ?? 0 }
 
+    @ViewBuilder
+    private var saveSection: some View {
+        VStack(spacing: 8) {
+            Button("Save as Preset") { startSave() }
+                .buttonStyle(.borderedProminent)
+                .disabled(changed == 0 || presets.working)
+                .controllerAccessibilityActionTarget(id: "settings.preset.save", label: String(localized: "Save as Preset")) { startSave() }
+            if changed == 0 {
+                Text("Change at least one setting first.")
+                    .font(.subheadline)
+                    .foregroundStyle(OverlayTheme.textSecondary)
+            }
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    @ViewBuilder
+    private var entriesSection: some View {
+        if !presets.loaded {
+            ProgressView()
+                .frame(maxWidth: .infinity)
+                .padding(.top, 48)
+        } else if presets.entries.isEmpty {
+            SettingsMessage(heading: "No presets yet",
+                            message: "Change some settings, then tap Save as Preset to keep them. You can also import a preset from Files.")
+        } else {
+            OverlaySectionCard {
+                ForEach(presets.entries) { entry in
+                    OverlayActionRow(controllerNavigationID: Self.navigationID(entry), label: entry.name, systemImage: "square.stack",
+                                     trailingValue: String(localized: "\(entry.count) settings"), keepsTrailingValue: true) {
+                        if !presets.working { chosen = entry }
+                    }
+                    .disabled(presets.working)
+                }
+            }
+        }
+    }
+
     var body: some View {
         SettingsPage {
-            VStack(spacing: 8) {
-                Button("Save as Preset") { startSave() }
-                    .buttonStyle(.borderedProminent)
-                    .disabled(changed == 0 || presets.working)
-                    .controllerAccessibilityActionTarget(id: "settings.preset.save", label: String(localized: "Save as Preset")) { startSave() }
-                if changed == 0 {
-                    Text("Change at least one setting first.")
-                        .font(.subheadline)
-                        .foregroundStyle(OverlayTheme.textSecondary)
-                }
-            }
-            .frame(maxWidth: .infinity)
-            if !presets.loaded {
-                ProgressView()
-                    .frame(maxWidth: .infinity)
-                    .padding(.top, 48)
-            } else if presets.entries.isEmpty {
-                SettingsMessage(heading: "No presets yet",
-                                message: "Change some settings, then tap Save as Preset to keep them. You can also import a preset from Files.")
-            } else {
-                OverlaySectionCard {
-                    ForEach(presets.entries) { entry in
-                        OverlayActionRow(controllerNavigationID: Self.navigationID(entry), label: entry.name, systemImage: "square.stack",
-                                         trailingValue: String(localized: "\(entry.count) settings"), keepsTrailingValue: true) {
-                            if !presets.working { chosen = entry }
-                        }
-                        .disabled(presets.working)
-                    }
-                }
-            }
+            saveSection
+            entriesSection
         }
         .navigationTitle("Presets")
         .navigationBarTitleDisplayMode(.inline)

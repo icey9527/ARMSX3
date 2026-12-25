@@ -243,8 +243,10 @@ enum CompatButtonBorderShape {
 extension View {
     @ViewBuilder
     func compatButtonBorderShape(_ shape: CompatButtonBorderShape) -> some View {
-        if #available(iOS 16.0, *) {
-            buttonBorderShape(shape == .circle ? .circle : .capsule)
+        if shape == .circle, #available(iOS 17.0, *) {
+            buttonBorderShape(.circle)
+        } else if shape == .capsule, #available(iOS 16.0, *) {
+            buttonBorderShape(.capsule)
         } else if shape == .circle {
             clipShape(Circle())
         } else {
@@ -337,15 +339,13 @@ extension View {
 // MARK: - Scene.backgroundTask(.urlSession)（iOS 16+）
 
 extension Scene {
-    @SceneBuilder
     func compatBackgroundURLSessionTask() -> some Scene {
         if #available(iOS 16.0, *) {
-            backgroundTask(.urlSession(UpdateStore.sessionID)) {
+            return AnyScene(backgroundTask(.urlSession(UpdateStore.sessionID)) {
                 await UpdateStore.finishBackgroundEvents()
-            }
-        } else {
-            self
+            })
         }
+        return AnyScene(self)
     }
 }
 
@@ -354,6 +354,51 @@ extension View {
     func compatFontWeight(_ weight: Font.Weight) -> some View {
         if #available(iOS 16.0, *) {
             fontWeight(weight)
+        } else {
+            self
+        }
+    }
+}
+
+
+extension View {
+    /// persistentSystemOverlays（iOS 16+）：15 上无等价，接受系统浮层。
+    @ViewBuilder
+    func compatPersistentSystemOverlaysHidden() -> some View {
+        if #available(iOS 16.0, *) {
+            persistentSystemOverlays(.hidden)
+        } else {
+            self
+        }
+    }
+
+    /// onContinuousHover（iOS 16+）：15 上用 onHover 近似（只有进出，无连续位置）。
+    @ViewBuilder
+    func compatOnContinuousHover(_ action: @escaping (CGPoint) -> Void) -> some View {
+        if #available(iOS 16.0, *) {
+            onContinuousHover(coordinateSpace: .global) { phase in
+                if case .active(let at) = phase { action(at) }
+            }
+        } else {
+            self
+        }
+    }
+
+    /// buttonRepeatBehavior（iOS 17+）：15 上无长按重复，接受。
+    @ViewBuilder
+    func compatButtonRepeatBehaviorEnabled() -> some View {
+        if #available(iOS 17.0, *) {
+            buttonRepeatBehavior(.enabled)
+        } else {
+            self
+        }
+    }
+
+    /// accessibilityActions 里的条件 Remove（iOS 16+）：15 用 accessibilityAction(named:)。
+    @ViewBuilder
+    func compatAccessibilityRemoveAction(enabled: Bool, action: @escaping () -> Void) -> some View {
+        if enabled {
+            accessibilityAction(named: Text("Remove Server")) { action() }
         } else {
             self
         }

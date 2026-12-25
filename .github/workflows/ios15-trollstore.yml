@@ -146,7 +146,7 @@ jobs:
       - name: Show the compiler errors
         if: failure()
         run: |
-          grep -n "error:" ios/build/ipa/xcodebuild-Release.log | head -60 | cut -c1-400 || true
+          grep -n "error:" ios/build/ipa/xcodebuild-Release.log | head -200 | cut -c1-400 || true
           ls ios/build/ipa/ || true
       - name: Package TIPA with TrollStore entitlements
         run: |

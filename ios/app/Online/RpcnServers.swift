@@ -21,9 +21,7 @@ struct ServersPane: View {
                     }
                     .accessibilityValue(Text(verbatim: server.host))
                     // The official server offers no remove, by touch, VoiceOver or Square.
-                    .accessibilityActions {
-                        if !Self.isOfficial(server) { Button("Remove Server") { model.serverPrompt = server } }
-                    }
+                    .compatAccessibilityRemoveAction(enabled: !Self.isOfficial(server)) { model.serverPrompt = server }
                     .contextMenu {
                         if !Self.isOfficial(server) {
                             Button("Remove Server", systemImage: "trash", role: .destructive) { model.serverPrompt = server }

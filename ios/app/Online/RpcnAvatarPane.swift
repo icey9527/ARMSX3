@@ -126,7 +126,7 @@ struct AvatarPane: View {
                     .accessibilityValue(favorite ? Text("Favorite") : Text(verbatim: ""))
                     .accessibilityAddTraits(current ? .isSelected : [])
                     .accessibilityHint(Text("Uses this avatar."))
-                    .accessibilityActions { Button(toggle) { model.toggleFavorite(item) } }
+                    .accessibilityAction(named: Text(toggle)) { model.toggleFavorite(item) }
                     .contextMenu { Button(toggle) { model.toggleFavorite(item) } }
             }
         }

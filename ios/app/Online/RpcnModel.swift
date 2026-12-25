@@ -609,6 +609,7 @@ import UIKit
     }
 }
 
-enum RpcnForm: Hashable {
+enum RpcnForm: Hashable, Identifiable {
     case create, activate, reset, addFriend, servers, avatar
+    var id: Self { self }
 }

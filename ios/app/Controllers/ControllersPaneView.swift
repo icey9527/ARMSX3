@@ -81,7 +81,14 @@ enum MicState { case allowed, notAsked, off }
 
     // Reads the record permission, never requests it.
     static func recordPermission() -> MicState {
-        switch AVAudioApplication.shared.recordPermission {
+        if #available(iOS 17.0, *) {
+            switch AVAudioApplication.shared.recordPermission {
+            case .granted: return .allowed
+            case .denied: return .off
+            default: return .notAsked
+            }
+        }
+        switch AVAudioSession.sharedInstance().recordPermission {
         case .granted: return .allowed
         case .denied: return .off
         default: return .notAsked

@@ -203,7 +203,7 @@ struct XmbTextPanel: View {
 }
 
 /// The emulator's version line, asked of the core once.
-@MainActor private final class XmbCoreVersion: ObservableObject {
+@MainActor final class XmbCoreVersion: ObservableObject {
     static let shared = XmbCoreVersion()
 
     @Published private(set) var line: String?

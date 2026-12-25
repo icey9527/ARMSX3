@@ -101,28 +101,7 @@ struct PatchesView: View {
                     }
                 }
                 if !rows.isEmpty {
-                    Section {
-                        ForEach(names, id: \.self) { name in
-                            ForEach(rows.filter { $0.name == name }) { row in
-                                Toggle(isOn: Binding(get: { row.enabled }, set: { on in toggle(row, on) })) {
-                                    VStack(alignment: .leading, spacing: 2) {
-                                        Text(verbatim: row.name)
-                                        Text(verbatim: details(row))
-                                            .font(.caption)
-                                            .foregroundStyle(.secondary)
-                                        if !row.notes.isEmpty {
-                                            Text(verbatim: row.notes)
-                                                .font(.caption)
-                                                .foregroundStyle(.secondary)
-                                        }
-                                    }
-                                }
-                                .disabled(busy)
-                            }
-                        }
-                    } header: {
-                        Text("Patches").overlayCaption()
-                    }
+                    patchSection
                 }
                 Section {
                     Button("Download latest patches") { download() }
@@ -142,7 +121,7 @@ struct PatchesView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .navigationBarLeading) { Button("Done") { dismiss() } }
-                if busy { ToolbarItem(placement: .navigationBarTrailing) { ProgressView() } }
+                ToolbarItem(placement: .navigationBarTrailing) { if busy { ProgressView() } }
             }
             .fileImporter(isPresented: $importing, allowedContentTypes: Self.patchTypes) { result in
                 if case .success(let url) = result { importFile(url) }
@@ -165,6 +144,37 @@ struct PatchesView: View {
             }
         }
         .task { await reload() }
+    }
+
+    @ViewBuilder
+    private var patchSection: some View {
+        Section {
+            ForEach(names, id: \.self) { name in
+                ForEach(rows.filter { $0.name == name }) { row in
+                    patchRow(row)
+                }
+            }
+        } header: {
+            Text("Patches").overlayCaption()
+        }
+    }
+
+    @ViewBuilder
+    private func patchRow(_ row: PatchRow) -> some View {
+        Toggle(isOn: Binding(get: { row.enabled }, set: { on in toggle(row, on) })) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: row.name)
+                Text(verbatim: details(row))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                if !row.notes.isEmpty {
+                    Text(verbatim: row.notes)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            }
+        }
+        .disabled(busy)
     }
 
     static let patchTypes: [UTType] = [.yaml] + [UTType(filenameExtension: "yml")].compactMap { $0 }
