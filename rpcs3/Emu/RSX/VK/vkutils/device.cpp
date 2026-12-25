@@ -930,6 +930,12 @@ namespace vk
 		{
 			rsx_log.warning("BC1-BC3 texture compression unavailable; compressed DXT textures use CPU decoding.");
 		}
+		rsx_log.notice("BCFIX2 marker: bc_support=%d target_os_iphone=%d",
+#if defined(__APPLE__) && TARGET_OS_IPHONE
+			get_texture_compression_bc_support() ? 1 : 0, 1);
+#else
+			get_texture_compression_bc_support() ? 1 : 0, 0);
+#endif
 
 		ensure(graphics_queue_idx == present_queue_idx || present_queue_idx == umax); // TODO
 		std::vector<VkDeviceQueueCreateInfo> device_queues;

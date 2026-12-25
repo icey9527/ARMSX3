@@ -8,6 +8,7 @@
 #ifdef __APPLE__
 #include <chrono>
 #include <mutex>
+#include <TargetConditionals.h>
 #endif
 #include <util/atomic.hpp>
 
@@ -364,7 +365,13 @@ namespace vk
 		bool get_barycoords_support() const { return pgpu->optional_features_support.barycentric_coords; }
 		bool get_synchronization2_support() const { return pgpu->optional_features_support.synchronization_2; }
 		bool get_extended_device_fault_support() const { return pgpu->optional_features_support.extended_device_fault; }
+#if defined(__APPLE__) && TARGET_OS_IPHONE
+		// iOS Metal has no BC pixel formats; never report BC support here,
+		// whatever MoltenVK claims (first DXT texture aborts in MTLTextureDescriptor).
+		bool get_texture_compression_bc_support() const { return false; }
+#else
 		bool get_texture_compression_bc_support() const { return pgpu->optional_features_support.texture_compression_bc; }
+#endif
 		bool get_provoking_vertex_last_support() const { return pgpu->optional_features_support.provoking_vertex_last; }
 		bool get_provoking_vertex_per_pipeline_support() const { return pgpu->optional_features_support.provoking_vertex_per_pipeline; }
 		bool get_shader_draw_parameters_support() const { return pgpu->optional_features_support.shader_draw_parameters; }

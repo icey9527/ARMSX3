@@ -1286,6 +1286,15 @@ namespace vk
 	cached_texture_section* texture_cache::create_new_texture(vk::command_buffer& cmd, const utils::address_range32& rsx_range, u16 width, u16 height, u16 depth, u16 mipmaps, u32 pitch,
 		u32 gcm_format, rsx::texture_upload_context context, rsx::texture_dimension_extended type, bool swizzled, rsx::component_order swizzle_flags, rsx::flags32_t flags)
 	{
+		// One line per GCM texture format, so a Metal pixel-format abort can be
+		// attributed to the exact format that was being created (DXT vs R5G6B5...).
+		static bool s_logged_gcm_format[256]{};
+		if (gcm_format < 256 && !s_logged_gcm_format[gcm_format])
+		{
+			s_logged_gcm_format[gcm_format] = true;
+			rsx_log.notice("BCFIX2 texture format first use: gcm_format=0x%x %ux%u", gcm_format, width, height);
+		}
+
 		const auto section_depth = depth;
 
 		// Define desirable attributes based on type

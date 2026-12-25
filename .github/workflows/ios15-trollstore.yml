@@ -100,8 +100,8 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: ${{ env.CCACHE_DIR }}
-          key: ccache-ios15-core-${{ runner.arch }}-${{ github.sha }}
-          restore-keys: ccache-ios15-core-${{ runner.arch }}-
+          key: ccache-ios15-core-v2-${{ runner.arch }}-${{ github.sha }}
+          restore-keys: ccache-ios15-core-v2-${{ runner.arch }}-
       - name: Configure the core
         run: bash ios/configure.sh ios-llvm
       - name: Build the core
