@@ -4,17 +4,20 @@ on:
   workflow_dispatch:
     inputs:
       publish_release:
-        description: "发布 Release（TIPA、IPA、源码）"
+        description: "发布 Release（TIPA、IPA）"
         type: boolean
-        default: false
+        default: true
       version:
-        description: "Release 标签（如 v0.0.5-ios15-compat）"
+        description: "Release 标签。默认 dev = 滚动预发布（固定链接）"
         required: false
-        default: "v0.0.5-ios15-compat"
+        default: "dev"
       runner:
         description: "macOS runner"
         required: false
         default: "macos-26-intel"
+  push:
+    branches:
+      - dev
 
 permissions:
   contents: write
@@ -154,7 +157,7 @@ jobs:
           ls ios/build/ipa/ || true
       - name: Package TIPA with TrollStore entitlements
         run: |
-          TAG="${{ inputs.version }}"
+          TAG="${{ github.event_name == 'push' && 'dev' || inputs.version }}"
           IPA=ios/build/ipa/ARMSX3-Release-ios-llvm-unsigned.ipa
           test -f "$IPA"
           mkdir -p dist pkg && cd pkg && unzip -q "../$IPA"
@@ -212,14 +215,18 @@ jobs:
           path: dist/*
           if-no-files-found: error
       - name: Publish release
-        if: inputs.publish_release
+        if: inputs.publish_release || github.event_name == 'push'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ inputs.version }}
-          name: ARMSX3 for iOS 15 (${{ inputs.version }})
+          tag_name: ${{ github.event_name == 'push' && 'dev' || inputs.version }}
+          name: ARMSX3 for iOS 15 (${{ github.event_name == 'push' && 'dev' || inputs.version }})
+          prerelease: ${{ github.event_name == 'push' || inputs.version == 'dev' }}
+          make_latest: ${{ github.event_name != 'push' && inputs.version != 'dev' }}
           target_commitish: ${{ github.sha }}
           files: dist/*
           body: |
+            dev 滚动预发布：每次 dev 分支构建覆盖更新本 Release，下载链接固定。构建提交 ${{ github.sha }}。
+
             ARMSX3 向下移植：官方 ARMSX3 iOS（部署目标 17.4）-> iOS / iPadOS 15.2+（含 15.5/15.6），TrollStore 安装，中文化。
 
             ## compat.5（修复向导 Skip 闪退真根因；主包无 dynamic-codesigning）
