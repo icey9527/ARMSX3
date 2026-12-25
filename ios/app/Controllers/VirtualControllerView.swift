@@ -178,7 +178,7 @@ struct VirtualControllerView: View {
         .environment(\.padArea, padSize)
         .compatOnGeometryChange(for: CGSize.self) { $0.size } action: { padSize = $0 }
         .onBookFoldChange { bookFold = $0 }
-        .coordinateSpace(.named(Self.space))
+        .coordinateSpace(name: Self.space)
         .background { PadTouchSurface() }
         .onPreferenceChange(PadArtFrames.self) { frames in
             MainActor.assumeIsolated { PadTouches.shared.layout(frames, clusters: Self.clusters(layout)) }
@@ -794,7 +794,13 @@ private struct DpadCross: Shape {
                              transform: nil)
         let across = CGPath(roundedRect: CGRect(x: 0, y: arm, width: rect.width, height: arm), cornerWidth: 12, cornerHeight: 12,
                             transform: nil)
-        return Path(upright.union(across))
+        if #available(iOS 16.0, *) {
+            return Path(upright.union(across))
+        }
+        let path = CGMutablePath()
+        path.addPath(upright)
+        path.addPath(across)
+        return Path(path)
     }
 }
 
@@ -939,8 +945,18 @@ private struct FloatingStickZone: View {
     var body: some View {
         // The buttons' regions and the other stick are cut out of the zone.
         let blocked = PadTouches.shared.frames.values.map(PadHit.region) + PadTouches.shared.sticks.filter { $0.key != left }.map(\.value)
-        let shape = blocked.reduce(Path(CGRect(origin: .zero, size: rect.size))) { zone, region in
-            zone.subtracting(Path(region.offsetBy(dx: -rect.minX, dy: -rect.minY)))
+        let shape: Path
+        if #available(iOS 17.0, *) {
+            shape = blocked.reduce(Path(CGRect(origin: .zero, size: rect.size))) { zone, region in
+                zone.subtracting(Path(region.offsetBy(dx: -rect.minX, dy: -rect.minY)))
+            }
+        } else {
+            // Path.subtracting iOS 17+；15 用 even-odd 填充近似挖洞。
+            var combined = Path(CGRect(origin: .zero, size: rect.size))
+            for region in blocked {
+                combined.addPath(Path(region.offsetBy(dx: -rect.minX, dy: -rect.minY)))
+            }
+            shape = combined
         }
         Color.clear
             .frame(width: rect.width, height: rect.height)

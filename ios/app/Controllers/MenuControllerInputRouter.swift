@@ -1745,9 +1745,7 @@ final class MenuControllerInputRouter: ObservableObject {
                     repeatAcceleration: acceleration
                 )
                 let interval = max(0.04, 0.10 / acceleration)
-                try? await Task.sleep(
-                    for: .milliseconds(Int((interval * 1_000).rounded()))
-                )
+                try? await Task.sleep(nanoseconds: UInt64(max(0, interval) * 1_000_000_000))
             }
         }
     }

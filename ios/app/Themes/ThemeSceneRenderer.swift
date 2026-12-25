@@ -408,6 +408,7 @@ final class ThemeSceneRenderer {
 
     /// Rows repacked from the GTF pitch; nil when the data is short.
     private func uploadBC(_ device: MTLDevice, _ t: P3tAnimation.Texture) -> GpuTexture? {
+        guard #available(iOS 16.4, *) else { return nil }
         let format: MTLPixelFormat
         switch P3tAnimation.dxt(t) {
         case 1: format = .bc1_rgba

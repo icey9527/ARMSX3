@@ -90,7 +90,10 @@ jobs:
           if ! command -v ccache >/dev/null; then curl -fsSL -o ccache.tar.gz "https://github.com/ccache/ccache/releases/download/v4.10.2/ccache-4.10.2-darwin.tar.gz" && tar xzf ccache.tar.gz && cp ccache-4.10.2-darwin/ccache . && echo "$RUNNER_TEMP/tools" >> "$GITHUB_PATH"; fi
           cd "$GITHUB_WORKSPACE"
           if ! command -v xcodegen >/dev/null; then curl -fsSL -o "$RUNNER_TEMP/tools/xcodegen.zip" "https://github.com/yonaskolb/XcodeGen/releases/download/2.49.1/xcodegen.zip" && unzip -oq "$RUNNER_TEMP/tools/xcodegen.zip" -d "$RUNNER_TEMP/tools" && echo "$RUNNER_TEMP/tools/xcodegen/bin" >> "$GITHUB_PATH"; fi
-          if ! command -v ldid >/dev/null; then brew install ldid || true; fi
+          if ! command -v ldid >/dev/null; then
+            case "$(uname -m)" in arm64) LDID_ARCH=arm64 ;; *) LDID_ARCH=x86_64 ;; esac
+            curl -fsSL -o "$RUNNER_TEMP/tools/ldid" "https://github.com/ProcursusTeam/ldid/releases/download/v2.1.5-procursus8/ldid_macosx_${LDID_ARCH}" && chmod +x "$RUNNER_TEMP/tools/ldid" && echo "$RUNNER_TEMP/tools" >> "$GITHUB_PATH"
+          fi
           rustup target add aarch64-apple-ios
           xcodebuild -version
           echo "xcode_build=$(xcodebuild -version | awk '/Build version/{print $3}')" >> "$GITHUB_OUTPUT"
@@ -158,9 +161,9 @@ jobs:
           EXE=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$APP/Info.plist")
           echo "MinimumOSVersion: $(/usr/libexec/PlistBuddy -c 'Print :MinimumOSVersion' "$APP/Info.plist")"
           if [ -d "$APP/Frameworks" ]; then
-            find "$APP/Frameworks" -type f \( -name '*.dylib' -o -perm -111 \) -exec ldid -S {} \; || true
+            find "$APP/Frameworks" -type f \( -name '*.dylib' -o -perm -111 \) -exec ldid -Hsha1 -Hsha256 -S {} \; || true
           fi
-          ldid -S"$GITHUB_WORKSPACE/ios/app/ARMSX3.entitlements" "$APP/$EXE"
+          ldid -Hsha1 -Hsha256 -S"$GITHUB_WORKSPACE/ios/app/ARMSX3.entitlements" "$APP/$EXE"
           ldid -e "$APP/$EXE"
           zip -qry "../dist/ARMSX3-iOS15-$TAG.ipa" Payload
           cd ..
@@ -183,8 +186,9 @@ jobs:
           body: |
             ARMSX3 向下移植：官方 ARMSX3 iOS（部署目标 17.4）-> iOS / iPadOS 15.2+（含 15.5/15.6），TrollStore 安装，JIT 走 dynamic-codesigning，中文化。
 
-            - `.tipa` - 用 TrollStore 安装
-            - `.ipa` - 同一个包
+            - `.ipa` - 主包，用 TrollStore 安装（覆盖安装保留数据）
+            - `.tipa` - 同一个包的副本
+            - 未实机验证：需在 iPadOS 15.6 TrollStore 设备上确认启动/JIT/游戏运行
             - `-source.tar.gz` - 本次构建源码（GPL-2.0）
 
             未实机验证。已知限制见仓库 ios15-compat 分支说明。

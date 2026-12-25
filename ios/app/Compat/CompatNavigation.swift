@@ -106,11 +106,11 @@ extension View {
 
     /// navigationDestination(item:)（iOS 16+）的替身。
     @ViewBuilder
-    func compatNavigationDestination<Item: Identifiable & Hashable, Destination: View>(
+    func compatNavigationDestination<Item: Hashable, Destination: View>(
         item: Binding<Item?>,
         @ViewBuilder destination: @escaping (Item) -> Destination
     ) -> some View where Item.ID: Hashable {
-        if #available(iOS 16.0, *) {
+        if #available(iOS 17.0, *) {
             navigationDestination(item: item, destination: destination)
         } else {
             compatNavigationDestination(isPresented: Binding(
@@ -118,7 +118,7 @@ extension View {
                 set: { if !$0 { item.wrappedValue = nil } }
             )) {
                 if let value = item.wrappedValue {
-                    destination(value).id(value.id)
+                    destination(value).id(value)
                 }
             }
         }

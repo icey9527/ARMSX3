@@ -31,7 +31,7 @@ struct XmbHomeView: View {
             XmbBootView(clock: boot)
         }
             .statusBarHidden()
-            .persistentSystemOverlays(.hidden)
+            .compatPersistentSystemOverlaysHidden()
             .preferredColorScheme(.dark)
             .compatOnChange(of: visible, initial: true) { _, shown in
                 host.shown = shown

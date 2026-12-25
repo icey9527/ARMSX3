@@ -152,7 +152,7 @@ struct PadLayoutEditorView: View {
                 MagnificationGesture()
                     .updating($canvasPinch) { _, pinching, _ in pinching = true }
                     .onChanged { value in
-                        if let piece = editor.selected { editor.resize(piece, by: value.magnification) }
+                        if let piece = editor.selected { editor.resize(piece, by: value) }
                     }
             )
             .compatOnChange(of: canvasPinch) { _, pinching in
@@ -1027,20 +1027,7 @@ struct PadPieceEditOverlay: View {
                         .stroke(accent.opacity(partner ? 0.5 : 1), style: StrokeStyle(lineWidth: 1, dash: partner ? [4, 4] : []))
                         .padding(-4)
                 }
-                // At least 44 pt to grab, however small the piece.
-                Color.clear
-                    .frame(minWidth: 44, minHeight: 44)
-                    .contentShape(Rectangle())
-                    .gesture(
-                        DragGesture(minimumDistance: 0, coordinateSpace: .named(VirtualControllerView.space))
-                            .updating($holding) { _, holding, _ in holding = true }
-                            .onChanged { editor.drag(piece, by: $0.translation) }
-                    )
-                    .simultaneousGesture(
-                        MagnificationGesture()
-                            .updating($pinching) { _, pinching, _ in pinching = true }
-                            .onChanged { editor.resize(piece, by: $0.magnification) }
-                    )
+                grabArea(editor)
                 if selected { handle(editor) }
             }
             .compatOnChange(of: holding || pinching || stretching) { _, active in
@@ -1058,6 +1045,24 @@ struct PadPieceEditOverlay: View {
             .accessibilityAction(named: Text("Make Bigger")) { editor.step(piece, by: PadPlacement.step) }
             .accessibilityAction(named: Text("Make Smaller")) { editor.step(piece, by: -PadPlacement.step) }
         }
+    }
+
+    @ViewBuilder
+    private func grabArea(_ editor: PadEditor) -> some View {
+        // At least 44 pt to grab, however small the piece.
+        Color.clear
+            .frame(minWidth: 44, minHeight: 44)
+            .contentShape(Rectangle())
+            .gesture(
+                DragGesture(minimumDistance: 0, coordinateSpace: .named(VirtualControllerView.space))
+                    .updating($holding) { _, holding, _ in holding = true }
+                    .onChanged { editor.drag(piece, by: $0.translation) }
+            )
+            .simultaneousGesture(
+                MagnificationGesture()
+                    .updating($pinching) { _, pinching, _ in pinching = true }
+                    .onChanged { editor.resize(piece, by: $0) }
+            )
     }
 
     // The bottom-trailing corner, or the one facing the pad's middle when that corner is near an edge.

@@ -125,6 +125,8 @@ struct PadHoldButton<Key: Hashable> {
     private(set) var waiting = false
     private var held = false
 
+    init(key: Key) { self.key = key }
+
     // Takes the button out of the change; true when it was a short tap that the game should now see.
     mutating func filter(_ change: inout PadChange<Key>) -> Bool {
         if change.pressed.remove(key) != nil { waiting = true }

@@ -340,12 +340,9 @@ extension View {
 
 extension Scene {
     func compatBackgroundURLSessionTask() -> some Scene {
-        if #available(iOS 16.0, *) {
-            return AnyScene(backgroundTask(.urlSession(UpdateStore.sessionID)) {
-                await UpdateStore.finishBackgroundEvents()
-            })
-        }
-        return AnyScene(self)
+        // SceneBuilder 条件分支 iOS 16+，且无 AnyScene 类型擦除；后台 URLSession
+        // 事件已由 AppDelegate handleEventsForBackgroundURLSession 接管（15.2 路径）。
+        self
     }
 }
 
