@@ -236,8 +236,21 @@ struct DiagnosticsStore {
         let current = sessionsDir.appendingPathComponent(name, isDirectory: true)
         try files.createDirectory(at: current, withIntermediateDirectories: false)
         try writeState(current, state: .menu, serial: nil, game: false, started: Self.timestamp(now))
+        linkCurrentLog(from: current)
         return SessionStart(current: current, offer: offer, incident: incident, kept: kept, toArchive: toArchive,
                             removed: removed)
+    }
+
+    // The core writes RPCS3.log into the session folder, but the standard place to look is the core's
+    // log directory beside TTY.log; link it there so the current log is found where RPCS3 puts it.
+    // The target does not exist until DiagStart creates it, so the link dangles only until then.
+    private func linkCurrentLog(from session: URL) {
+        let files = FileManager.default
+        try? files.createDirectory(at: rpcs3Dir, withIntermediateDirectories: true)
+        let link = rpcs3Dir.appendingPathComponent("RPCS3.log")
+        try? files.removeItem(at: link)
+        try? files.createSymbolicLink(atPath: link.path,
+                                      withDestinationPath: session.appendingPathComponent("RPCS3.log").path)
     }
 
     // Most process ends are kills with no callback, so how a session ended is read from what state.json still says.
