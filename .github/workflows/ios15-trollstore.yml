@@ -39,6 +39,13 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+      - name: Restore tools cache
+        id: tools-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/tools
+          key: tools-armsx3-${{ runner.arch }}-v1
+          restore-keys: tools-armsx3-${{ runner.arch }}-
       - name: Install tools
         id: tools
         env:
@@ -47,12 +54,21 @@ jobs:
           HOMEBREW_NO_ANALYTICS: "1"
         run: |
           mkdir -p "$RUNNER_TEMP/tools" && cd "$RUNNER_TEMP/tools"
+          export PATH="$RUNNER_TEMP/tools:$RUNNER_TEMP/tools/cmake-3.30.5-macos-universal/CMake.app/Contents/bin:$RUNNER_TEMP/tools/xcodegen/bin:$PATH"
+          echo "$RUNNER_TEMP/tools" >> "$GITHUB_PATH"; echo "$RUNNER_TEMP/tools/cmake-3.30.5-macos-universal/CMake.app/Contents/bin" >> "$GITHUB_PATH"; echo "$RUNNER_TEMP/tools/xcodegen/bin" >> "$GITHUB_PATH"
           arch=$(uname -m); echo "arch=$arch"
           if ! command -v cmake >/dev/null; then curl -fsSL -o cmake.tar.gz "https://github.com/Kitware/CMake/releases/download/v3.30.5/cmake-3.30.5-macos-universal.tar.gz" && tar xzf cmake.tar.gz && echo "$RUNNER_TEMP/tools/cmake-3.30.5-macos-universal/CMake.app/Contents/bin" >> "$GITHUB_PATH"; fi
           if ! command -v ninja >/dev/null; then curl -fsSL -o ninja.zip "https://github.com/ninja-build/ninja/releases/download/v1.12.1/ninja-mac.zip" && unzip -oq ninja.zip && echo "$RUNNER_TEMP/tools" >> "$GITHUB_PATH"; fi
           if ! command -v ccache >/dev/null; then curl -fsSL -o ccache.tar.gz "https://github.com/ccache/ccache/releases/download/v4.10.2/ccache-4.10.2-darwin.tar.gz" && tar xzf ccache.tar.gz && cp ccache-4.10.2-darwin/ccache . && echo "$RUNNER_TEMP/tools" >> "$GITHUB_PATH"; fi
           cd "$GITHUB_WORKSPACE"
           rustup target add aarch64-apple-ios
+      - name: Save tools cache
+        if: always()
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/tools
+          key: ${{ steps.tools-cache.outputs.cache-primary-key }}
       - name: Fetch the LLVM sources
         run: bash ios/scripts/bootstrap-submodules.sh --with-llvm
       - uses: ./.github/actions/ios-deps
@@ -79,6 +95,13 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+      - name: Restore tools cache
+        id: tools-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/tools
+          key: tools-armsx3-${{ runner.arch }}-v1
+          restore-keys: tools-armsx3-${{ runner.arch }}-
       - name: Install tools
         id: tools
         env:
@@ -87,6 +110,8 @@ jobs:
           HOMEBREW_NO_ANALYTICS: "1"
         run: |
           mkdir -p "$RUNNER_TEMP/tools" && cd "$RUNNER_TEMP/tools"
+          export PATH="$RUNNER_TEMP/tools:$RUNNER_TEMP/tools/cmake-3.30.5-macos-universal/CMake.app/Contents/bin:$RUNNER_TEMP/tools/xcodegen/bin:$PATH"
+          echo "$RUNNER_TEMP/tools" >> "$GITHUB_PATH"; echo "$RUNNER_TEMP/tools/cmake-3.30.5-macos-universal/CMake.app/Contents/bin" >> "$GITHUB_PATH"; echo "$RUNNER_TEMP/tools/xcodegen/bin" >> "$GITHUB_PATH"
           arch=$(uname -m); echo "arch=$arch"
           if ! command -v cmake >/dev/null; then curl -fsSL -o cmake.tar.gz "https://github.com/Kitware/CMake/releases/download/v3.30.5/cmake-3.30.5-macos-universal.tar.gz" && tar xzf cmake.tar.gz && echo "$RUNNER_TEMP/tools/cmake-3.30.5-macos-universal/CMake.app/Contents/bin" >> "$GITHUB_PATH"; fi
           if ! command -v ninja >/dev/null; then curl -fsSL -o ninja.zip "https://github.com/ninja-build/ninja/releases/download/v1.12.1/ninja-mac.zip" && unzip -oq ninja.zip && echo "$RUNNER_TEMP/tools" >> "$GITHUB_PATH"; fi
@@ -101,6 +126,13 @@ jobs:
           xcodebuild -version
           echo "xcode_build=$(xcodebuild -version | awk '/Build version/{print $3}')" >> "$GITHUB_OUTPUT"
           { echo "## Diagnostics"; echo "- uname -m: $(uname -m)"; echo "- ldid: $(command -v ldid || echo missing)"; ldid 2>&1 | head -2 || true; xcodebuild -version; } >> "$GITHUB_STEP_SUMMARY" || true
+      - name: Save tools cache
+        if: always()
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/tools
+          key: ${{ steps.tools-cache.outputs.cache-primary-key }}
       - name: Fetch the submodules
         run: bash ios/scripts/bootstrap-submodules.sh --with-llvm
       - uses: ./.github/actions/ios-deps
@@ -121,6 +153,7 @@ jobs:
           ccache -sv >> "$GITHUB_STEP_SUMMARY" || true
       - name: Save ccache
         if: always()
+        continue-on-error: true
         uses: actions/cache/save@v4
         with:
           path: ${{ env.CCACHE_DIR }}
@@ -146,6 +179,7 @@ jobs:
           du -sh .build-cache/xcode-cas 2>/dev/null | tee -a "$GITHUB_STEP_SUMMARY" || true
       - name: Save Xcode compilation cache (CAS)
         if: always()
+        continue-on-error: true
         uses: actions/cache/save@v4
         with:
           path: ${{ github.workspace }}/.build-cache/xcode-cas
