@@ -77,6 +77,7 @@ runs:
         restore-keys: ccache-ios-llvm-
 
     - name: Build LLVM
+      id: build-llvm
       if: inputs.build == 'true' && steps.llvm.outputs.cache-hit != 'true'
       shell: bash
       env:
@@ -89,37 +90,43 @@ runs:
 
     - name: Save the LLVM compile cache
       if: always() && inputs.build == 'true' && steps.llvm.outputs.cache-hit != 'true'
+      continue-on-error: true
       uses: actions/cache/save@v4
       with:
         path: .ccache-llvm
         key: ${{ steps.llvm-ccache.outputs.cache-primary-key }}
 
     - name: Save LLVM
-      if: inputs.build == 'true' && steps.llvm.outputs.cache-hit != 'true'
+      if: always() && inputs.build == 'true' && steps.llvm.outputs.cache-hit != 'true' && steps.build-llvm.outcome == 'success'
+      continue-on-error: true
       uses: actions/cache/save@v4
       with:
         path: ios/build-deps/llvm-ios-install
         key: ${{ steps.keys.outputs.llvm }}
 
     - name: Build FFmpeg
+      id: build-ffmpeg
       if: inputs.build == 'true' && steps.ffmpeg.outputs.cache-hit != 'true'
       shell: bash
       run: bash ios/scripts/build-ffmpeg-ios.sh
 
     - name: Save FFmpeg
-      if: inputs.build == 'true' && steps.ffmpeg.outputs.cache-hit != 'true'
+      if: always() && inputs.build == 'true' && steps.ffmpeg.outputs.cache-hit != 'true' && steps.build-ffmpeg.outcome == 'success'
+      continue-on-error: true
       uses: actions/cache/save@v4
       with:
         path: ios/build-deps/ffmpeg-ios
         key: ${{ steps.keys.outputs.ffmpeg }}
 
     - name: Build librashader
+      id: build-librashader
       if: inputs.build == 'true' && steps.librashader.outputs.cache-hit != 'true'
       shell: bash
       run: bash ios/scripts/build-librashader-ios.sh
 
     - name: Save librashader
-      if: inputs.build == 'true' && steps.librashader.outputs.cache-hit != 'true'
+      if: always() && inputs.build == 'true' && steps.librashader.outputs.cache-hit != 'true' && steps.build-librashader.outcome == 'success'
+      continue-on-error: true
       uses: actions/cache/save@v4
       with:
         path: |
@@ -128,12 +135,14 @@ runs:
         key: ${{ steps.keys.outputs.librashader }}
 
     - name: Fetch MoltenVK
+      id: fetch-moltenvk
       if: inputs.build == 'true' && steps.moltenvk.outputs.cache-hit != 'true'
       shell: bash
       run: bash ios/scripts/fetch-moltenvk.sh
 
     - name: Save MoltenVK
-      if: inputs.build == 'true' && steps.moltenvk.outputs.cache-hit != 'true'
+      if: always() && inputs.build == 'true' && steps.moltenvk.outputs.cache-hit != 'true' && steps.fetch-moltenvk.outcome == 'success'
+      continue-on-error: true
       uses: actions/cache/save@v4
       with:
         path: ios/3rdparty/MoltenVK
@@ -147,12 +156,14 @@ runs:
       run: bash ios/jit-enabler/fetch-sources.sh
 
     - name: Build the JIT enabler library
+      id: build-idevice
       if: inputs.build == 'true' && steps.idevice.outputs.cache-hit != 'true'
       shell: bash
       run: bash ios/jit-enabler/build-idevice.sh
 
     - name: Save the JIT enabler library
-      if: inputs.build == 'true' && steps.idevice.outputs.cache-hit != 'true'
+      if: always() && inputs.build == 'true' && steps.idevice.outputs.cache-hit != 'true' && steps.build-idevice.outcome == 'success'
+      continue-on-error: true
       uses: actions/cache/save@v4
       with:
         path: ios/3rdparty/jit-enabler/out
