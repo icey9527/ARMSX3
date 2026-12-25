@@ -43,9 +43,11 @@ struct SettingsHelp {
     private let texts: [String: String]
 
     // The port's iOS wording wins over RPCS3's desktop tooltip; the generated file stays upstream's byte for byte.
-    init?(url: URL, overlay: URL? = nil) {
+    init?(url: URL, overlay: URL? = nil, overlays: [URL] = []) {
         guard let base = Self.read(url) else { return nil }
-        texts = base.merging(overlay.flatMap(Self.read) ?? [:]) { $1 }
+        var merged = base.merging(overlay.flatMap(Self.read) ?? [:]) { $1 }
+        for extra in overlays { merged.merge(Self.read(extra) ?? [:]) { $1 } }
+        texts = merged
     }
 
     private static func read(_ url: URL) -> [String: String]? {
@@ -66,6 +68,9 @@ struct SettingsHelp {
 
 enum SettingsModel {
     static let pathSeparator = "@@"
+
+    /// Core setting names, sections and choice values arrive from the core in English; the catalog carries their Chinese.
+    static func localizedCore(_ name: String) -> String { NSLocalizedString(name, comment: "core setting") }
 
     static func decode(_ data: Data) -> SettingsDump? {
         guard let dump = try? JSONDecoder().decode(SettingsDump.self, from: data), dump.version == 1 else { return nil }

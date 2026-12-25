@@ -644,7 +644,7 @@ private struct ControllersPlayerPage: View {
     private func stepRow(_ id: String, _ label: String, _ image: String,
                          _ field: WritableKeyPath<PlayerMapping, Int>, step: Int, percent: Bool) -> some View {
         let value = model.mappings[model.player][keyPath: field]
-        return LiveStepRow(navigationID: "settings.controllers." + id, label: String(localized: "\(label)"), systemImage: image,
+        return LiveStepRow(navigationID: "settings.controllers." + id, label: NSLocalizedString(label, comment: ""), systemImage: image,
                            value: percent ? "\(value)%" : "\(value)",
                            down: { model.step(field, by: -step) }, up: { model.step(field, by: step) })
     }

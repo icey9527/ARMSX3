@@ -186,7 +186,7 @@ struct OverlaySectionCard<Content: View>: View {
     }
 
     init(title: String, @ViewBuilder content: () -> Content) {
-        self.title = String(localized: "\(title)")
+        self.title = NSLocalizedString(title, comment: "")
         self.content = content()
     }
 
@@ -266,7 +266,7 @@ struct OverlayHeader: View {
     init(systemImage: String, title: String, subtitle: String? = nil, compact: Bool, inline: Bool = false,
          rowGutter: CGFloat? = nil) {
         // Substring(...) forces the generic overload below; a plain String re-matches this init and recurses forever.
-        self.init(systemImage: systemImage, title: Substring(String(localized: "\(title)")), subtitle: subtitle, compact: compact,
+        self.init(systemImage: systemImage, title: Substring(NSLocalizedString(title, comment: "")), subtitle: subtitle, compact: compact,
                   inline: inline, rowGutter: rowGutter)
     }
 
@@ -379,7 +379,7 @@ struct OverlayActionRow: View {
         action: @escaping () -> Void
     ) {
         // Substring(...) forces the generic overload below; a plain String re-matches this init and recurses forever.
-        self.init(controllerNavigationID: controllerNavigationID, label: Substring(String(localized: "\(label)")),
+        self.init(controllerNavigationID: controllerNavigationID, label: Substring(NSLocalizedString(label, comment: "")),
                   systemImage: systemImage, trailingValue: trailingValue, isDestructive: isDestructive,
                   keepsTrailingValue: keepsTrailingValue, showsChevron: showsChevron, action: action)
     }
@@ -500,7 +500,7 @@ struct OverlayToggleRow: View {
         isOn: Binding<Bool>
     ) {
         // Substring(...) forces the generic overload below; a plain String re-matches this init and recurses forever.
-        self.init(controllerNavigationID: controllerNavigationID, label: Substring(String(localized: "\(label)")),
+        self.init(controllerNavigationID: controllerNavigationID, label: Substring(NSLocalizedString(label, comment: "")),
                   systemImage: systemImage, isOn: isOn)
     }
 

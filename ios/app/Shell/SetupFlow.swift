@@ -161,7 +161,7 @@ struct SetupFlow: View {
         let temp = FileManager.default.temporaryDirectory.appendingPathComponent("PS3UPDAT.PUP")
         try? FileManager.default.removeItem(at: temp)
         do {
-            let source = URL(string: "http://dus01.ps3.update.playstation.net/update/ps3/image/us/2025_0305_c179ad173bbc08b55431d30947725a4b/PS3UPDAT.PUP")!
+            let source = FirmwareDownloadDelegate.officialURL
             let delegate = FirmwareDownloadDelegate(destination: temp) { [weak self] progress in
                 Task { @MainActor in self?.downloadProgress = progress }
             }
@@ -585,7 +585,8 @@ struct SetupStepPage: View {
 
 
 /// Downloads the firmware PUP with progress; moves it to its destination before the system deletes the temp file.
-private final class FirmwareDownloadDelegate: NSObject, URLSessionDownloadDelegate, @unchecked Sendable {
+final class FirmwareDownloadDelegate: NSObject, URLSessionDownloadDelegate, @unchecked Sendable {
+    static let officialURL = URL(string: "http://dus01.ps3.update.playstation.net/update/ps3/image/us/2025_0305_c179ad173bbc08b55431d30947725a4b/PS3UPDAT.PUP")!
     private let destination: URL
     private let onProgress: (Double) -> Void
     private var continuation: CheckedContinuation<Void, Error>?

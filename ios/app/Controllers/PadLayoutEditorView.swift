@@ -851,7 +851,7 @@ private struct PadPiecePanel: View {
 
     // A caption over the value and the quick menu's −/+ glyphs, which repeat while held.
     private func stepper(_ label: String, _ value: CGFloat, step: @escaping (CGFloat) -> Void) -> some View {
-        let name = String(localized: "\(label)")
+        let name = NSLocalizedString(label, comment: "")
         let percent = "\(Int((value * 100).rounded()))%"
         return VStack(alignment: .leading, spacing: 0) {
             Text(name)
@@ -904,7 +904,7 @@ private struct PadPiecePanel: View {
         }
         .accessibilityLabel(Text(LocalizedStringKey(spoken ?? label)))
         .accessibilityValue(on.map { Text($0 ? "On" : "Off") } ?? Text(verbatim: ""))
-        .controllerAccessibilityActionTarget(label: String(localized: "\(spoken ?? label)"), action: run)
+        .controllerAccessibilityActionTarget(label: NSLocalizedString(spoken ?? label, comment: ""), action: run)
     }
 }
 

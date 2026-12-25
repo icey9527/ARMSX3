@@ -58,7 +58,7 @@ struct SettingsPaneView: View {
                             message: "Every setting in this section is advanced. Turn on Show advanced settings to see it.")
         }
         ForEach(SettingsModel.sections(leaves)) { section in
-            OverlaySectionCard(title: section.title) {
+            OverlaySectionCard(title: SettingsModel.localizedCore(section.title)) {
                 ForEach(section.leaves) { leaf in
                     SettingRow(leaf: leaf, model: model, path: $path)
                 }
@@ -82,10 +82,10 @@ struct SettingsPaneView: View {
     // Choosing a value sets it and pops.
     private func choiceList(_ leaf: SettingLeaf) -> some View {
         let current = model.value(leaf)
-        return OverlaySectionCard(title: leaf.path.dropLast().last) {
+        return OverlaySectionCard(title: leaf.path.dropLast().last.map { SettingsModel.localizedCore($0) }) {
             ForEach(Array(leaf.variants.enumerated()), id: \.offset) { index, variant in
                 ChoiceRow(navigationID: SettingRow.navigationID(leaf) + ".choice.\(index)",
-                          label: variant == leaf.defaultValue ? String(localized: "\(variant) (default)") : variant,
+                          label: variant == leaf.defaultValue ? String(format: String(localized: "%@ (default)"), SettingsModel.localizedCore(variant)) : SettingsModel.localizedCore(variant),
                           checked: variant == current) {
                     if variant != current { Task { await model.set(leaf, value: variant) } }
                     _ = pop()
@@ -144,7 +144,7 @@ struct SettingsMessage: View {
     // Literal copy is a String Catalog key; a String is shown as written.
     init(heading: String, message: String) {
         // Substring(...) forces the generic overload below; a plain String re-matches this init and recurses forever.
-        self.init(heading: Substring(String(localized: "\(heading)")), message: Substring(String(localized: "\(message)")))
+        self.init(heading: Substring(NSLocalizedString(heading, comment: "")), message: Substring(NSLocalizedString(message, comment: "")))
     }
 
     @_disfavoredOverload

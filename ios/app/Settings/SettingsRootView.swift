@@ -37,7 +37,9 @@ extension SettingsPaneKind {
     }
 
     static let bundledHelp = Bundle.main.url(forResource: "settings-help", withExtension: "json").flatMap {
-        SettingsHelp(url: $0, overlay: Bundle.main.url(forResource: "settings-help-ios", withExtension: "json"))
+        SettingsHelp(url: $0, overlay: Bundle.main.url(forResource: "settings-help-ios", withExtension: "json"),
+                     overlays: Bundle.main.preferredLocalizations.first?.hasPrefix("zh") == true
+                         ? [Bundle.main.url(forResource: "settings-help-zh", withExtension: "json")].compactMap { $0 } : [])
     }
 
     init(serial: String? = nil, gameTitle: String = "", scope: SettingsScope = .allGames, fromGameHost: Bool = false,

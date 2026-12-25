@@ -12,6 +12,9 @@ import SwiftUI
     /// Moves on with each write to a preference other screens keep in UserDefaults, so the column reads it again.
     @Published private(set) var revision = 0
     var readingFirmware = false
+    @Published var downloadingFirmware = false
+    @Published var firmwareDownloadProgress: Double?
+    var firmwareDownloadTask: Task<Void, Never>?
 
     func int(_ key: String, _ fallback: Int) -> Int {
         _ = revision
@@ -296,7 +299,15 @@ extension XmbHost {
         let version = store.firmwareVersion.map { $0.isEmpty ? String(localized: "No firmware installed") : $0 } ?? "…"
         var rows = [XmbNode(id: "settings.update.version", title: version, subtitle: nil, icon: icon, kind: .info,
                             description: String(localized: "Select the official PS3UPDAT.PUP firmware file. It is installed into dev_flash, which games need in order to boot. Download it from Sony's support site; it is not included."))]
-        if !installs.busy {
+        if store.downloadingFirmware {
+            let percent = Int(((store.firmwareDownloadProgress ?? 0) * 100).rounded())
+            rows.append(XmbNode(id: "settings.update.downloading", title: String(localized: "Downloading firmware… \(percent)%"),
+                                subtitle: nil, icon: icon, kind: .info))
+            rows.append(section.action(XmbNode(id: "settings.update.cancel", title: String(localized: "Cancel"), subtitle: nil,
+                                               icon: icon, kind: .action)) { store.firmwareDownloadTask?.cancel() })
+        } else if !installs.busy {
+            rows.append(section.action(XmbNode(id: "settings.update.internet", title: String(localized: "Update via Internet"),
+                                               subtitle: nil, icon: icon, kind: .action)) { [weak self] in self?.downloadFirmware() })
             let drive = XmbIcon.firmware(rco: XmbRco.photo, name: "item_tex_usb_connection", symbol: "externaldrive")
             let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
             let device = toolsFileFolder(&section, id: "settings.update.device", title: String(localized: "On My \(UIDevice.current.localizedModel)"),
@@ -308,6 +319,51 @@ extension XmbHost {
         }
         return XmbNode(id: "settings.update", title: firmware.text(XmbRco.sysconf, "msg_update", String(localized: "System Update")),
                        subtitle: sysconfExplanation("msg_update"), icon: icon, kind: .folder(rows))
+    }
+
+    /// Downloads the official firmware and installs it, as the setup wizard's step 4 does.
+    private func downloadFirmware() {
+        let store = XmbConsoleSettingsStore.shared
+        guard !store.downloadingFirmware, !installs.busy else { return }
+        store.downloadingFirmware = true
+        store.firmwareDownloadProgress = 0
+        store.firmwareDownloadTask = Task { [weak self] in
+            guard let self else { return }
+            defer {
+                store.downloadingFirmware = false
+                store.firmwareDownloadProgress = nil
+                store.firmwareDownloadTask = nil
+            }
+            let temp = FileManager.default.temporaryDirectory.appendingPathComponent("PS3UPDAT.PUP")
+            try? FileManager.default.removeItem(at: temp)
+            do {
+                let delegate = FirmwareDownloadDelegate(destination: temp) { progress in
+                    Task { @MainActor in store.firmwareDownloadProgress = progress }
+                }
+                let session = URLSession(configuration: .default, delegate: delegate, delegateQueue: nil)
+                defer { session.finishTasksAndInvalidate() }
+                try await withTaskCancellationHandler {
+                    try await delegate.download(FirmwareDownloadDelegate.officialURL, session: session)
+                } onCancel: {
+                    delegate.cancel()
+                }
+                try Task.checkCancellation()
+                store.firmwareDownloadProgress = 1
+                await installs.install(urls: [temp])
+                try? FileManager.default.removeItem(at: temp)
+                if let version = installs.version { store.firmwareVersion = version }
+                notice(installs.rows.first?.result ?? installs.message ?? String(localized: "Firmware installed"), error: false)
+            } catch is CancellationError {
+                try? FileManager.default.removeItem(at: temp)
+                notice(String(localized: "Download cancelled."), error: false)
+            } catch let error as URLError where error.code == .cancelled {
+                try? FileManager.default.removeItem(at: temp)
+                notice(String(localized: "Download cancelled."), error: false)
+            } catch {
+                try? FileManager.default.removeItem(at: temp)
+                notice(String(localized: "Download failed. Check your connection and try again, or install from a file."))
+            }
+        }
     }
 
     // MARK: - Game Settings

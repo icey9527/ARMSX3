@@ -171,10 +171,10 @@ struct ConfirmedSettingsResetButton: View {
     init(_ title: String, confirmationTitle: String,
          confirmationMessage: String, completionMessage: String,
          controllerTargetID: String, action: @escaping () -> Void) {
-        self.title = String(localized: "\(title)")
-        self.confirmationTitle = String(localized: "\(confirmationTitle)")
-        self.confirmationMessage = String(localized: "\(confirmationMessage)")
-        self.completionMessage = String(localized: "\(completionMessage)")
+        self.title = NSLocalizedString(title, comment: "")
+        self.confirmationTitle = NSLocalizedString(confirmationTitle, comment: "")
+        self.confirmationMessage = NSLocalizedString(confirmationMessage, comment: "")
+        self.completionMessage = NSLocalizedString(completionMessage, comment: "")
         self.controllerTargetID = controllerTargetID
         self.action = action
     }

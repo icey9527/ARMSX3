@@ -47,7 +47,7 @@ struct GameLibraryControllerMenuItem: Identifiable, Equatable {
     init(action: GameLibraryControllerMenuAction, title: String, systemImage: String,
          showsDisclosure: Bool = false, isDestructive: Bool = false) {
         // Substring(...) forces the generic overload below; a plain String re-matches this init and recurses forever.
-        self.init(action: action, title: Substring(String(localized: "\(title)")), systemImage: systemImage,
+        self.init(action: action, title: Substring(NSLocalizedString(title, comment: "")), systemImage: systemImage,
                   showsDisclosure: showsDisclosure, isDestructive: isDestructive)
     }
 

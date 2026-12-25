@@ -14,9 +14,9 @@ struct SettingRow: View {
     @Environment(\.uiAccentColour) private var accentColour
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
-    private var name: String { leaf.path.last ?? "" }
+    private var name: String { SettingsModel.localizedCore(leaf.path.last ?? "") }
     private var navigationID: String { Self.navigationID(leaf) }
-    private var value: String { model.value(leaf) }
+    private var value: String { leaf.variants.isEmpty ? model.value(leaf) : SettingsModel.localizedCore(model.value(leaf)) }
     private var markers: [SettingMarker] { model.markers(leaf) }
 
     static func navigationID(_ leaf: SettingLeaf) -> String { "settings.node." + leaf.id }

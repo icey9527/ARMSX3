@@ -276,7 +276,7 @@ struct QuickMenuView: View {
 
     private func footerButton(_ id: String, label: String, systemImage: String, colour: Color, filled: Bool,
                               action: @escaping () -> Void) -> some View {
-        let name = String(localized: "\(label)")
+        let name = NSLocalizedString(label, comment: "")
         let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
         return Button(action: action) {
             Label(name, systemImage: systemImage)
@@ -380,7 +380,7 @@ struct LiveStepRow: View {
     init(navigationID: String, label: String, systemImage: String, value: String,
          down: @escaping () -> Void, up: @escaping () -> Void) {
         // Substring(...) forces the generic overload below; a plain String re-matches this init and recurses forever.
-        self.init(navigationID: navigationID, label: Substring(String(localized: "\(label)")), systemImage: systemImage, value: value,
+        self.init(navigationID: navigationID, label: Substring(NSLocalizedString(label, comment: "")), systemImage: systemImage, value: value,
                   down: down, up: up)
     }
 
