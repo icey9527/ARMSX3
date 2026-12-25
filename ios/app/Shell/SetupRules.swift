@@ -47,7 +47,7 @@ enum SetupRules {
     /// None with JIT off, because installing firmware needs the emulator.
     static func firmwarePrimary(jitOn: Bool, installed: Bool) -> SetupPrimary? {
         guard jitOn else { return nil }
-        return installed ? .continueStep : .installFirmware
+        return installed ? .continueStep : .downloadFirmware
     }
 
     /// "Needs JIT" with JIT off, because the version is never read then.
@@ -60,12 +60,12 @@ enum SetupRules {
 }
 
 enum SetupPrimary: String {
-    case continueStep, installFirmware, addGameFolder, finishSetup
+    case continueStep, downloadFirmware, addGameFolder, finishSetup
 
     var title: String {
         switch self {
         case .continueStep: return String(localized: "Continue")
-        case .installFirmware: return String(localized: "Install Firmware")
+        case .downloadFirmware: return String(localized: "Download Firmware from PlayStation")
         case .addGameFolder: return String(localized: "Add Game Folder")
         case .finishSetup: return String(localized: "Finish Setup")
         }

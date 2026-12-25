@@ -68,7 +68,7 @@ struct SetupFlow: View {
     // Circle/B: on step 1 nothing, so the router gives boundary feedback.
     private func back(from step: Int) -> Bool {
         // Not while the firmware installs; step 4 hides its back button then too.
-        guard !steps.installs.busy, SetupRules.previous(step) != nil, !path.isEmpty else { return false }
+        guard !steps.installs.busy, !steps.downloading, SetupRules.previous(step) != nil, !path.isEmpty else { return false }
         path.removeLast()
         return true
     }
@@ -89,6 +89,9 @@ struct SetupFlow: View {
     @Published var reading = false
     let installs = InstallModel()
     @Published private(set) var firmwareResult: String?
+    @Published private(set) var downloading = false
+    @Published private(set) var downloadProgress: Double?
+    private var downloadTask: Task<Void, Never>?
     @Published private(set) var controllerName: String?
     /// The menu picked on the last step, kept until Finish so the screen does not turn under setup.
     @Published var menuXmb: Bool?
@@ -99,7 +102,7 @@ struct SetupFlow: View {
     }
 
     var jitOn: Bool { JitDeviceModel.shared.jitOn }
-    var busy: Bool { adding || reading || installs.busy }
+    var busy: Bool { adding || reading || installs.busy || downloading }
 
     var folderText: String {
         SetupRules.folderText(folders: folderCount, games: jitOn ? library.entries.count : nil, jitOn: jitOn)
@@ -130,10 +133,61 @@ struct SetupFlow: View {
     }
 
     var firmwareText: String {
-        SetupRules.firmwareValue(jitOn: jitOn, version: version, installing: installs.busy, reading: reading)
+        if downloading {
+            let percent = Int(((downloadProgress ?? 0) * 100).rounded())
+            return String(localized: "Downloading firmware… \(percent)%")
+        }
+        return SetupRules.firmwareValue(jitOn: jitOn, version: version, installing: installs.busy, reading: reading)
     }
 
     var firmwareCaption: String? { jitOn ? firmwareResult : Self.firmwareNeedsJit }
+
+    func startFirmwareDownload() {
+        guard jitOn, !downloading, !installs.busy, !adding, !reading else { return }
+        downloadTask = Task { await downloadFirmware() }
+    }
+
+    func cancelFirmwareDownload() { downloadTask?.cancel() }
+
+    private func downloadFirmware() async {
+        downloading = true
+        downloadProgress = 0
+        firmwareResult = nil
+        defer {
+            downloading = false
+            downloadProgress = nil
+            downloadTask = nil
+        }
+        let temp = FileManager.default.temporaryDirectory.appendingPathComponent("PS3UPDAT.PUP")
+        try? FileManager.default.removeItem(at: temp)
+        do {
+            let source = URL(string: "http://dus01.ps3.update.playstation.net/update/ps3/image/us/2025_0305_c179ad173bbc08b55431d30947725a4b/PS3UPDAT.PUP")!
+            let delegate = FirmwareDownloadDelegate(destination: temp) { [weak self] progress in
+                Task { @MainActor in self?.downloadProgress = progress }
+            }
+            let session = URLSession(configuration: .default, delegate: delegate, delegateQueue: nil)
+            defer { session.finishTasksAndInvalidate() }
+            try await withTaskCancellationHandler {
+                try await delegate.download(source, session: session)
+            } onCancel: {
+                delegate.cancel()
+            }
+            try Task.checkCancellation()
+            downloadProgress = 1
+            await installFirmware(temp)
+            try? FileManager.default.removeItem(at: temp)
+        } catch is CancellationError {
+            try? FileManager.default.removeItem(at: temp)
+            firmwareResult = String(localized: "Download cancelled.")
+        } catch let error as URLError where error.code == .cancelled {
+            try? FileManager.default.removeItem(at: temp)
+            firmwareResult = String(localized: "Download cancelled.")
+        } catch {
+            try? FileManager.default.removeItem(at: temp)
+            firmwareResult = String(localized: "Download failed. Check your connection and try again, or install from a file.")
+        }
+        if let firmwareResult { compatAccessibilityAnnouncement(firmwareResult) }
+    }
 
     func installFirmware(_ url: URL) async {
         guard jitOn else { return }
@@ -223,7 +277,7 @@ struct SetupStepPage: View {
         }
         .navigationTitle(Text("Step \(step) of \(SetupRules.stepCount)"))
         .navigationBarTitleDisplayMode(.inline)
-        .navigationBarBackButtonHidden(steps.installs.busy)
+        .navigationBarBackButtonHidden(steps.installs.busy || steps.downloading)
         // Setup runs before Settings can be opened, so this is the only way to a report.
         .toolbar {
             ToolbarItem(placement: .navigationBarTrailing) {
@@ -305,7 +359,7 @@ struct SetupStepPage: View {
     private var skipButton: some View {
         Button { skip() } label: { Text(skipTitle).frame(maxWidth: .infinity, minHeight: 44) }
             .buttonStyle(.borderless)
-            .disabled(steps.installs.busy)
+            .disabled(steps.installs.busy || steps.downloading)
             .controllerAccessibilityActionTarget(id: "setup.skip", label: skipTitle, action: { skip() })
     }
 
@@ -327,7 +381,20 @@ struct SetupStepPage: View {
     private var firmwareCard: some View {
         OverlaySectionCard {
             StatusRow(label: String(localized: "Firmware"), value: steps.firmwareText, fix: steps.firmwareCaption,
-                      busy: steps.installs.busy)
+                      busy: steps.installs.busy || steps.downloading)
+            if steps.downloading {
+                ProgressView(value: steps.downloadProgress ?? 0)
+                OverlayActionRow(controllerNavigationID: "setup.firmware.cancel", label: "Cancel",
+                                 systemImage: nil, isDestructive: true) {
+                    steps.cancelFirmwareDownload()
+                }
+            } else if jitOn && steps.version.isEmpty {
+                OverlayActionRow(controllerNavigationID: "setup.firmware.file", label: "Install from File…",
+                                 systemImage: nil) {
+                    sheet = .firmware
+                }
+                .disabled(steps.busy)
+            }
         }
         .task {
             guard jitOn else { return }
@@ -471,7 +538,7 @@ struct SetupStepPage: View {
     private func press(_ primary: SetupStepPrimary) {
         switch primary {
         case .setup(.addGameFolder): pickingFolder = true
-        case .setup(.installFirmware): sheet = .firmware
+        case .setup(.downloadFirmware): steps.startFirmwareDownload()
         case .setup(let setup): onAction(setup == .finishSetup ? .finish : .continueStep)
         case .jit(let jit): JitDevicePane.perform(jit, model: model, showingPicker: $showingPicker, pairingRequest: $pairingRequest)
         }
@@ -508,10 +575,72 @@ struct SetupStepPage: View {
         case 1: return String(localized: "Setup checks this device, turns on JIT, installs PS3 firmware, adds your games and picks the menu. Skip any step you don't need, and run setup again from Settings › JIT and Device.")
         case 2: return String(localized: "ARMSX3 reads these from iOS and from how it was signed. A missing entitlement is fixed by signing again, not in the app.")
         case 3: return JitNextStep.severity
-        case 4: return String(localized: "Games need PS3 firmware, the file PS3UPDAT.PUP from PlayStation's website.")
+        case 4: return String(localized: "Games need PS3 firmware. Download it from PlayStation, or install PS3UPDAT.PUP from a file.")
         case 5: return String(localized: "Add the folder that holds your PS3 games. They stay where they are and are not copied.")
         case 6: return String(localized: "Pair a controller in the Settings app under Bluetooth. Without one, games show touch controls.")
         default: return String(localized: "Pick how ARMSX3 opens: the library, or the PS3's XMB.")
+        }
+    }
+}
+
+
+/// Downloads the firmware PUP with progress; moves it to its destination before the system deletes the temp file.
+private final class FirmwareDownloadDelegate: NSObject, URLSessionDownloadDelegate, @unchecked Sendable {
+    private let destination: URL
+    private let onProgress: (Double) -> Void
+    private var continuation: CheckedContinuation<Void, Error>?
+    private var task: URLSessionDownloadTask?
+    private var moveError: Error?
+    private var lastPercent = -1
+    private var cancelled = false
+
+    init(destination: URL, onProgress: @escaping (Double) -> Void) {
+        self.destination = destination
+        self.onProgress = onProgress
+    }
+
+    func download(_ source: URL, session: URLSession) async throws {
+        try await withCheckedThrowingContinuation { continuation in
+            self.continuation = continuation
+            let task = session.downloadTask(with: source)
+            self.task = task
+            if cancelled { task.cancel() } else { task.resume() }
+        }
+    }
+
+    func cancel() { cancelled = true; task?.cancel() }
+
+    func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask,
+                    didWriteData bytesWritten: Int64, totalBytesWritten: Int64, totalBytesExpectedToWrite: Int64) {
+        if totalBytesExpectedToWrite > 0 {
+            let progress = min(1, Double(totalBytesWritten) / Double(totalBytesExpectedToWrite))
+            let percent = Int(progress * 100)
+            if percent != lastPercent { lastPercent = percent; onProgress(progress) }
+        }
+    }
+
+    func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask, didFinishDownloadingTo location: URL) {
+        if let http = downloadTask.response as? HTTPURLResponse, http.statusCode != 200 {
+            moveError = URLError(.badServerResponse)
+            return
+        }
+        do {
+            try? FileManager.default.removeItem(at: destination)
+            try FileManager.default.moveItem(at: location, to: destination)
+        } catch {
+            moveError = error
+        }
+    }
+
+    func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
+        let continuation = self.continuation
+        self.continuation = nil
+        if let error {
+            continuation?.resume(throwing: error)
+        } else if let moveError {
+            continuation?.resume(throwing: moveError)
+        } else {
+            continuation?.resume()
         }
     }
 }

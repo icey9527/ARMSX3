@@ -26,7 +26,7 @@ SAVED = (-3, 0, 1, 3, 6, 7, 8, 9)
 LAUNCH_CASES = list(itertools.product((False, True), SAVED, (False, True), (False, True)))
 STEPS = range(-1, 9)
 DOCUMENTS = "/Documents"
-TITLES = {"continueStep": "Continue", "installFirmware": "Install Firmware", "addGameFolder": "Add Game Folder",
+TITLES = {"continueStep": "Continue", "downloadFirmware": "Download Firmware from PlayStation", "addGameFolder": "Add Game Folder",
           "finishSetup": "Finish Setup"}
 ROUTER = ".environment(\\.menuControllerInputRouter, controllerInput)"
 LIBRARY = APP / "Library" / "LibraryModel.swift"
@@ -40,7 +40,7 @@ FOLDER_CASES = {
 GAMES_PRIMARY = {0: "addGameFolder", 1: "continueStep", 3: "continueStep"}
 
 # (jitOn, installed) -> step 4's primary; with JIT off there is none.
-FIRMWARE_PRIMARY = {(True, False): "installFirmware", (True, True): "continueStep", (False, False): "none",
+FIRMWARE_PRIMARY = {(True, False): "downloadFirmware", (True, True): "continueStep", (False, False): "none",
                     (False, True): "none"}
 # (jitOn, version, installing, reading) -> step 4's Firmware value.
 FIRMWARE_VALUES = [
@@ -261,7 +261,7 @@ def firmware_wiring_problems(flow):
             problems.append("firmware-wiring: the .task that reads the firmware version does not begin guard jitOn else")
         if code.count(call) != reading[0].count(call):
             problems.append("firmware-wiring: {0} is called outside the guarded .task".format(call))
-    for needle in ("SetupRules.firmwarePrimary(", "InstallModel", "FirmwarePicker(", ".install(urls: ["):
+    for needle in ("SetupRules.firmwarePrimary(", "InstallModel", "FirmwarePicker(", ".install(urls: [", "startFirmwareDownload", "dus01.ps3.update.playstation.net"):
         if needle not in code:
             problems.append("firmware-wiring: SetupFlow does not use {0}".format(needle))
     return problems
@@ -509,7 +509,7 @@ class Mutations(unittest.TestCase):
         self.caught("games-wiring:", games_wiring_problems(self.library, text))
 
     def test_mutation_firmware_offered_with_jit_off(self):
-        text = self.edited(self.rules, "guard jitOn else { return nil }", "guard jitOn else { return .installFirmware }")
+        text = self.edited(self.rules, "guard jitOn else { return nil }", "guard jitOn else { return .downloadFirmware }")
         self.caught("firmware:", firmware_problems(run(text)))
 
     def test_mutation_firmware_wiring_the_guard_removed(self):

@@ -6826,6 +6826,70 @@
         }
       }
     },
+    "Download Firmware from PlayStation" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Download Firmware from PlayStation"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "从 PlayStation 下载固件"
+          }
+        }
+      }
+    },
+    "Download cancelled." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Download cancelled."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下载已取消。"
+          }
+        }
+      }
+    },
+    "Download failed. Check your connection and try again, or install from a file." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Download failed. Check your connection and try again, or install from a file."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下载失败。请检查网络后重试，或从文件安装。"
+          }
+        }
+      }
+    },
+    "Downloading firmware… %lld%%" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Downloading firmware… %lld%%"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在下载固件… %lld%%"
+          }
+        }
+      }
+    },
     "Files › ARMSX3 › Recordings" : {
       "localizations" : {
         "en" : {
@@ -6874,6 +6938,22 @@
         }
       }
     },
+    "Games need PS3 firmware. Download it from PlayStation, or install PS3UPDAT.PUP from a file." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Games need PS3 firmware. Download it from PlayStation, or install PS3UPDAT.PUP from a file."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "游戏需要 PS3 固件。可从 PlayStation 下载，或从文件安装 PS3UPDAT.PUP。"
+          }
+        }
+      }
+    },
     "In the library" : {
       "localizations" : {
         "en" : {
@@ -6886,6 +6966,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "在游戏库中"
+          }
+        }
+      }
+    },
+    "Install from File…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Install from File…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "从文件安装…"
           }
         }
       }
