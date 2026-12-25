@@ -97,6 +97,7 @@ jobs:
           rustup target add aarch64-apple-ios
           xcodebuild -version
           echo "xcode_build=$(xcodebuild -version | awk '/Build version/{print $3}')" >> "$GITHUB_OUTPUT"
+          { echo "## Diagnostics"; echo "- uname -m: $(uname -m)"; echo "- ldid: $(command -v ldid || echo missing)"; ldid 2>&1 | head -2 || true; xcodebuild -version; } >> "$GITHUB_STEP_SUMMARY" || true
       - name: Fetch the submodules
         run: bash ios/scripts/bootstrap-submodules.sh --with-llvm
       - uses: ./.github/actions/ios-deps
@@ -163,11 +164,37 @@ jobs:
           if [ -d "$APP/Frameworks" ]; then
             find "$APP/Frameworks" -type f \( -name '*.dylib' -o -perm -111 \) -exec ldid -Hsha1 -Hsha256 -S {} \; || true
           fi
-          ldid -Hsha1 -Hsha256 -S"$GITHUB_WORKSPACE/ios/app/ARMSX3.entitlements" "$APP/$EXE"
-          ldid -e "$APP/$EXE"
+          # JITEnabler.appex: keep embedded (build script requires it; removing
+          # loses the JIT helper) but re-sign with ldid like the main app --
+          # it previously stayed codesign ad-hoc with macOS-spelling entitlements.
+          for APPEX in "$APP"/PlugIns/*.appex; do
+            [ -d "$APPEX" ] || continue
+            AEXE=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$APPEX/Info.plist")
+            ldid -Hsha1 -Hsha256 -S"$GITHUB_WORKSPACE/ios/jit-enabler/JITEnabler-TrollStore.entitlements" "$APPEX/$AEXE"
+            echo "appex re-signed: $APPEX/$AEXE"
+            ldid -e "$APPEX/$AEXE"
+          done
+          # TrollStore entitlements plist (aligned with ARMSX2): bare
+          # get-task-allow, no com.apple.security.* macOS keys. The raw
+          # ios/app/ARMSX3.entitlements must NOT be used for ldid re-signing.
+          ldid -Hsha1 -Hsha256 -S"$GITHUB_WORKSPACE/ios/app/ARMSX3-TrollStore.entitlements" "$APP/$EXE"
+          ldid -e "$APP/$EXE" | tee /tmp/ent.xml
+          grep -q dynamic-codesigning /tmp/ent.xml || { echo "dynamic-codesigning missing"; exit 1; }
+          grep -q '<key>get-task-allow</key>' /tmp/ent.xml || { echo "bare get-task-allow missing"; exit 1; }
+          if grep -q 'com.apple.security' /tmp/ent.xml; then echo "macOS security keys leaked into TrollStore signature"; exit 1; fi
+          { echo "## otool -L"; echo '```'; otool -L "$APP/$EXE"; echo '```'; } >> "$GITHUB_STEP_SUMMARY" || true
           zip -qry "../dist/ARMSX3-iOS15-$TAG.ipa" Payload
           cd ..
           cp "dist/ARMSX3-iOS15-$TAG.ipa" "dist/ARMSX3-iOS15-$TAG.tipa"
+          # -nodyn discriminator: same binary, only dynamic-codesigning removed.
+          rm -rf pkg-nodyn && cp -R pkg pkg-nodyn && cd pkg-nodyn
+          APP2=$(ls -d Payload/*.app | head -1)
+          ldid -Hsha1 -Hsha256 -S"$GITHUB_WORKSPACE/ios/app/ARMSX3-TrollStore-NoDyn.entitlements" "$APP2/$EXE"
+          ldid -e "$APP2/$EXE" | tee /tmp/ent-nodyn.xml
+          if grep -q dynamic-codesigning /tmp/ent-nodyn.xml; then echo "nodyn variant still has dynamic-codesigning"; exit 1; fi
+          grep -q '<key>get-task-allow</key>' /tmp/ent-nodyn.xml || { echo "nodyn get-task-allow missing"; exit 1; }
+          zip -qry "../dist/ARMSX3-iOS15-$TAG-nodyn.ipa" Payload
+          cd ..
           tar --exclude=./.git --exclude=./ios/build --exclude=./ios/build-deps --exclude=./.ccache -czf "dist/ARMSX3-iOS15-$TAG-source.tar.gz" .
           ls -la dist
       - uses: actions/upload-artifact@v4
@@ -188,6 +215,8 @@ jobs:
 
             - `.ipa` - 主包，用 TrollStore 安装（覆盖安装保留数据）
             - `.tipa` - 同一个包的副本
+            - `-nodyn.ipa` - 对照包：同二进制去掉 dynamic-codesigning，仅作判别测试（无直接 JIT）
+            - compat.1 修复：主程序改用 TrollStore 专用 entitlements 重签（此前误用原始 entitlements，带 com.apple.security.* macOS key 且缺裸 get-task-allow）；JITEnabler.appex 改 ldid 同策略重签（此前 codesign ad-hoc）。判别：主包能开 = 签名修复生效；主包打不开、-nodyn 能开 = dynamic-codesigning 在 iOS 15 M1 被 PPL/trustcache 拒绝；都打不开 = 设备侧或其他。未实机验证。
             - 未实机验证：需在 iPadOS 15.6 TrollStore 设备上确认启动/JIT/游戏运行
             - `-source.tar.gz` - 本次构建源码（GPL-2.0）
 
