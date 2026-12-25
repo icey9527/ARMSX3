@@ -475,10 +475,11 @@ struct RootView: View {
     // The XMB's state lives here so its focus survives the library's grid and a game.
     @StateObject private var xmbHost: XmbHost
     // The real shape from the first frame, so a landscape iPad never mounts the library for a frame before the XMB.
-    @State private var menuLandscape = UIApplication.shared.appWindowScene
-        .map { $0.coordinateSpace.bounds.width > $0.coordinateSpace.bounds.height } ?? false
+    @State private var menuLandscape: Bool
 
     @MainActor init(library: LibraryModel? = nil, controllerInput: MenuControllerInputRouter? = nil) {
+        _menuLandscape = State(initialValue: UIApplication.shared.appWindowScene
+            .map { $0.coordinateSpace.bounds.width > $0.coordinateSpace.bounds.height } ?? false)
         _library = StateObject(wrappedValue: library ?? LibraryModel())
         _menuControllerInput = StateObject(wrappedValue: controllerInput ?? MenuControllerInputRouter())
         _xmbHost = StateObject(wrappedValue: XmbHost(library: _library.wrappedValue, controllerInput: _menuControllerInput.wrappedValue))
