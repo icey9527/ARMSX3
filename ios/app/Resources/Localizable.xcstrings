@@ -220,7 +220,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ 玩过"
+            "value" : "已玩 %@"
           }
         }
       }
@@ -1673,12 +1673,12 @@
         }
       }
     },
-    ": Back" : {
+    " : Back" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : ": Back"
+            "value" : " : Back"
           }
         },
         "zh-Hans" : {
@@ -1689,12 +1689,12 @@
         }
       }
     },
-    ": Back to Game Screen" : {
+    " : Back to Game Screen" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : ": Back to Game Screen"
+            "value" : " : Back to Game Screen"
           }
         },
         "zh-Hans" : {
@@ -1705,12 +1705,12 @@
         }
       }
     },
-    ": Options" : {
+    " : Options" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : ": Options"
+            "value" : " : Options"
           }
         },
         "zh-Hans" : {
@@ -1764,7 +1764,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "备份保存在“文件”› ARMSX3 › Save Backups 中。"
+            "value" : "备份保存在“文件” › ARMSX3 › Save Backups 中。"
           }
         }
       }
@@ -1780,7 +1780,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "其中包含一份来自 iOS 的崩溃报告。"
+            "value" : "已包含 iOS 的崩溃报告。"
           }
         }
       }
@@ -2452,7 +2452,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ARMSX3 会忘记此服务器。你可以稍后重新添加。"
+            "value" : "ARMSX3 将不再记住此服务器。你可以稍后重新添加。"
           }
         }
       }
@@ -2468,7 +2468,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ARMSX3 会忘记此设备上的密码。再次登录时需要用到它。"
+            "value" : "ARMSX3 将清除此设备上的密码。再次登录时需要重新输入。"
           }
         }
       }
@@ -2516,7 +2516,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ARMSX3 是仅依据 GNU 通用公共许可证第 2 版发布的自由软件。它不附带任何担保。其源代码来自构建它所用的仓库。"
+            "value" : "ARMSX3 是仅依据 GNU 通用公共许可证第 2 版发布的自由软件。它不附带任何担保。源代码可从构建它所用的仓库获取。"
           }
         }
       }
@@ -2564,7 +2564,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ARMSX3 向 RPCN 发送了不完整的请求（代码 %lld）。请从“设置”›“诊断”中报告。"
+            "value" : "ARMSX3 向 RPCN 发送了不完整的请求（代码 %lld）。请从“设置 › 诊断”中报告。"
           }
         }
       }
@@ -2741,7 +2741,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "添加正面按键"
+            "value" : "添加动作按键"
           }
         }
       }
@@ -2839,7 +2839,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "添加正面按键"
+            "value" : "添加动作按键"
           }
         }
       }
@@ -2904,7 +2904,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "添加到收藏夹"
+            "value" : "添加到收藏"
           }
         }
       }
@@ -2920,7 +2920,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "添加到收藏夹"
+            "value" : "添加到收藏"
           }
         }
       }
@@ -3131,7 +3131,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "环境光晕缩放"
+            "value" : "环境光晕比例"
           }
         }
       }
@@ -3147,7 +3147,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "紫晶辉光"
+            "value" : "紫水晶光辉"
           }
         }
       }
@@ -3228,7 +3228,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "复古暮色"
+            "value" : "古典黄昏"
           }
         }
       }
@@ -3324,7 +3324,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "极地冰霜"
+            "value" : "北极冰"
           }
         }
       }
@@ -3549,7 +3549,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "蔚蓝天际"
+            "value" : "蔚蓝地平线"
           }
         }
       }
@@ -3792,7 +3792,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "备份已保存到“文件”›“ARMSX3”›“Backups”。"
+            "value" : "备份已保存到“文件” › ARMSX3 › Backups。"
           }
         }
       }
@@ -3809,7 +3809,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "光带振幅"
+            "value" : "条带幅度"
           }
         }
       }
@@ -3909,7 +3909,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "宽幅"
+            "value" : "宽幅宽度"
           }
         }
       }
@@ -3941,7 +3941,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "青铜秋色"
+            "value" : "青铜之秋"
           }
         }
       }
@@ -4197,7 +4197,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "更换光盘"
+            "value" : "换盘"
           }
         }
       }
@@ -4309,7 +4309,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "检查辅助工具、LocalDevVPN、配对文件和磁盘映像。"
+            "value" : "检查辅助程序、LocalDevVPN、配对文件和磁盘映像。"
           }
         }
       }
@@ -5029,7 +5029,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "从“文件”中选择"
+            "value" : "从“文件”中选取"
           }
         }
       }
@@ -5045,7 +5045,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "从“照片”中选择"
+            "value" : "从“照片”中选取"
           }
         }
       }
@@ -5077,7 +5077,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "灰烬红"
+            "value" : "炭烬红"
           }
         }
       }
@@ -5109,7 +5109,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "经典棕色"
+            "value" : "经典棕"
           }
         }
       }
@@ -5125,7 +5125,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "经典灰色"
+            "value" : "经典灰"
           }
         }
       }
@@ -5269,7 +5269,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "三叶草田野"
+            "value" : "三叶草田"
           }
         }
       }
@@ -5370,7 +5370,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "颜色变化速度"
+            "value" : "颜色速度"
           }
         }
       }
@@ -5386,7 +5386,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "目标颜色"
+            "value" : "颜色目标"
           }
         }
       }
@@ -5403,7 +5403,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "颜色波浪"
+            "value" : "颜色波动"
           }
         }
       }
@@ -5468,7 +5468,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "返回此处并轻点“附加崩溃文件”。"
+            "value" : "回到这里，点按“附加崩溃文件”。"
           }
         }
       }
@@ -5532,7 +5532,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ 的上下文菜单"
+            "value" : "%@ 的右键菜单"
           }
         }
       }
@@ -5565,7 +5565,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "手柄导航将取代触控导航，并且只为当前屏幕加载手柄焦点。"
+            "value" : "手柄导航将替换触控导航，且仅对当前屏幕加载手柄焦点。"
           }
         }
       }
@@ -5581,7 +5581,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "控制"
+            "value" : "操作"
           }
         }
       }
@@ -5697,7 +5697,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "余弦振幅"
+            "value" : "余弦幅度"
           }
         }
       }
@@ -6194,7 +6194,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "无法连接 RPCN，因此此游戏处于离线状态。请检查网络连接，然后重新启动游戏。"
+            "value" : "无法连接 RPCN，因此此游戏处于离线状态。请检查网络连接，然后重启游戏。"
           }
         }
       }
@@ -6403,7 +6403,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "无法重新启动游戏。"
+            "value" : "无法重启游戏。"
           }
         }
       }
@@ -6693,7 +6693,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "崩溃文件已附加。"
+            "value" : "已附加崩溃文件。"
           }
         }
       }
@@ -7221,7 +7221,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "水晶之塔（作者 Henyckma）"
+            "value" : "Henyckma 的水晶塔"
           }
         }
       }
@@ -7317,7 +7317,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "十字键下"
+            "value" : "十字键 下"
           }
         }
       }
@@ -7333,7 +7333,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "十字键左"
+            "value" : "十字键 左"
           }
         }
       }
@@ -7349,7 +7349,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "十字键右"
+            "value" : "十字键 右"
           }
         }
       }
@@ -7365,7 +7365,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "十字键上"
+            "value" : "十字键 上"
           }
         }
       }
@@ -7560,7 +7560,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "深青色"
+            "value" : "深青"
           }
         }
       }
@@ -7640,7 +7640,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "删除 %@？"
+            "value" : "删除“%@”？"
           }
         }
       }
@@ -7943,13 +7943,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "已删除 %lld 个文件，释放 %@。"
+                  "value" : "已删除 %lld 个文件，释放了 %@。"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "已删除 %lld 个文件，释放 %@。"
+                  "value" : "已删除 %lld 个文件，释放了 %@。"
                 }
               }
             }
@@ -8084,7 +8084,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "沙漠沙色"
+            "value" : "沙漠金沙"
           }
         }
       }
@@ -8263,7 +8263,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "分散"
+            "value" : "分散度"
           }
         }
       }
@@ -8456,7 +8456,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "向下"
+            "value" : "下"
           }
         }
       }
@@ -8861,7 +8861,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "电光青柠色"
+            "value" : "电光青柠"
           }
         }
       }
@@ -8941,7 +8941,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "重新通过电子邮件发送验证码"
+            "value" : "重新发送验证码邮件"
           }
         }
       }
@@ -9053,7 +9053,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "启用正面按键"
+            "value" : "启用动作按键"
           }
         }
       }
@@ -9648,7 +9648,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "正面按键分辨率"
+            "value" : "动作按键分辨率"
           }
         }
       }
@@ -9664,7 +9664,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "正面按键"
+            "value" : "动作按键"
           }
         }
       }
@@ -9681,7 +9681,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "正面按键数量"
+            "value" : "动作按键数量"
           }
         }
       }
@@ -9698,7 +9698,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "正面按键分散度"
+            "value" : "动作按键分散度"
           }
         }
       }
@@ -9715,7 +9715,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "正面按键不透明度"
+            "value" : "动作按键不透明度"
           }
         }
       }
@@ -9732,7 +9732,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "正面按键脉冲"
+            "value" : "动作按键脉冲"
           }
         }
       }
@@ -9749,7 +9749,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "正面按键旋转"
+            "value" : "动作按键旋转"
           }
         }
       }
@@ -9766,7 +9766,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "正面按键大小"
+            "value" : "动作按键大小"
           }
         }
       }
@@ -9783,7 +9783,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "正面按键速度"
+            "value" : "动作按键速度"
           }
         }
       }
@@ -10041,7 +10041,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "流动速度"
+            "value" : "流速"
           }
         }
       }
@@ -10057,7 +10057,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "跟随波形 Y 轴"
+            "value" : "跟随波浪 Y 轴"
           }
         }
       }
@@ -10188,7 +10188,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "菲涅尔缩放"
+            "value" : "菲涅尔比例"
           }
         }
       }
@@ -10348,7 +10348,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "磨砂珍珠"
+            "value" : "霜面珍珠"
           }
         }
       }
@@ -10700,7 +10700,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "镀金太阳"
+            "value" : "鎏金日光"
           }
         }
       }
@@ -10732,7 +10732,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "玻璃丝带（作者 Mart）"
+            "value" : "Mart 的玻璃丝带"
           }
         }
       }
@@ -10765,7 +10765,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "发光模糊"
+            "value" : "光晕模糊"
           }
         }
       }
@@ -10782,7 +10782,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "发光不透明度"
+            "value" : "光晕不透明度"
           }
         }
       }
@@ -10799,7 +10799,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "发光宽度"
+            "value" : "光晕宽度"
           }
         }
       }
@@ -10848,7 +10848,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "渐变底部乘数"
+            "value" : "渐变底部倍率"
           }
         }
       }
@@ -10898,7 +10898,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "渐变顶部乘数"
+            "value" : "渐变顶部倍率"
           }
         }
       }
@@ -10947,7 +10947,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "枪灰色"
+            "value" : "枪灰"
           }
         }
       }
@@ -10995,7 +10995,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "炉火阴影"
+            "value" : "炉边暗影"
           }
         }
       }
@@ -11012,7 +11012,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "高度缩放"
+            "value" : "高度比例"
           }
         }
       }
@@ -11124,7 +11124,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "亮洋红"
+            "value" : "炽热洋红"
           }
         }
       }
@@ -12455,7 +12455,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "横屏"
+            "value" : "横向"
           }
         }
       }
@@ -12503,7 +12503,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "层叠波浪"
+            "value" : "分层波浪"
           }
         }
       }
@@ -12648,7 +12648,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "许可"
+            "value" : "许可证"
           }
         }
       }
@@ -12664,7 +12664,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "许可（EDAT）"
+            "value" : "许可证（EDAT）"
           }
         }
       }
@@ -12680,7 +12680,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "许可（RAP）"
+            "value" : "许可证（RAP）"
           }
         }
       }
@@ -12696,7 +12696,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已添加许可"
+            "value" : "已添加许可证"
           }
         }
       }
@@ -12712,7 +12712,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "许可文件"
+            "value" : "许可证文件"
           }
         }
       }
@@ -12728,7 +12728,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "许可已安装"
+            "value" : "许可证已安装"
           }
         }
       }
@@ -12744,7 +12744,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "许可已移除。"
+            "value" : "许可证已移除。"
           }
         }
       }
@@ -12858,7 +12858,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "动态壁纸分辨率会改变底层分辨率和结构细节，但不会改变全屏构图。粒子数量和正面按钮数量分别控制动画对象数量。"
+            "value" : "动态壁纸分辨率会改变底层分辨率和结构细节，但不会改变全屏构图。粒子数量和动作按键数量分别控制动画对象数量。"
           }
         }
       }
@@ -13342,7 +13342,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "月影石墨"
+            "value" : "月光石墨"
           }
         }
       }
@@ -13552,7 +13552,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "动态速度"
+            "value" : "运动速度"
           }
         }
       }
@@ -13584,7 +13584,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "多色"
+            "value" : "多彩"
           }
         }
       }
@@ -13601,7 +13601,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "多色动画"
+            "value" : "多彩动画"
           }
         }
       }
@@ -13617,7 +13617,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "多色"
+            "value" : "多彩"
           }
         }
       }
@@ -13633,7 +13633,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "多色环境光"
+            "value" : "多彩氛围"
           }
         }
       }
@@ -13762,7 +13762,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "需要许可"
+            "value" : "需要许可证"
           }
         }
       }
@@ -13955,7 +13955,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "尚无头像。PS3 固件自带用户图标，而“安装头像”会添加你拥有的 PSN 头像及其许可。"
+            "value" : "尚无头像。PS3 固件自带用户图标，而“安装头像”会添加你拥有的 PSN 头像及其许可证。"
           }
         }
       }
@@ -14147,7 +14147,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "尚无好友。请在“设置” › RPCN 中添加。"
+            "value" : "尚无好友。请在“设置 › RPCN”中添加。"
           }
         }
       }
@@ -14483,7 +14483,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "正常"
+            "value" : "普通"
           }
         }
       }
@@ -14499,7 +14499,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "普通质量（75%）"
+            "value" : "标准画质（75%）"
           }
         }
       }
@@ -14580,7 +14580,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "以后再说"
+            "value" : "暂不"
           }
         }
       }
@@ -14596,7 +14596,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "不是 PS3 软件包，或缺少某个部分"
+            "value" : "不是 PS3 安装包，或缺少某个部分"
           }
         }
       }
@@ -14612,7 +14612,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "此许可无法由本应用按名称放置——请改为从已锁定的游戏添加"
+            "value" : "此许可证无法由本应用按名称放置——请改为从已锁定的游戏添加"
           }
         }
       }
@@ -14756,7 +14756,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在你分享之前不会发送任何内容。文件夹路径会被移除，配对文件绝不会包含在内。"
+            "value" : "在你分享之前不会发送任何内容。文件夹路径会被移除，配对文件不会被包含。"
           }
         }
       }
@@ -14836,7 +14836,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "好"
+            "value" : "确定"
           }
         }
       }
@@ -14868,7 +14868,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "深海午夜"
+            "value" : "海洋午夜"
           }
         }
       }
@@ -14884,7 +14884,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "关"
+            "value" : "关闭"
           }
         }
       }
@@ -14949,7 +14949,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "X 偏移"
+            "value" : "偏移 X"
           }
         }
       }
@@ -14966,7 +14966,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Y 偏移"
+            "value" : "偏移 Y"
           }
         }
       }
@@ -14983,7 +14983,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Z 偏移"
+            "value" : "偏移 Z"
           }
         }
       }
@@ -15015,7 +15015,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "开"
+            "value" : "开启"
           }
         }
       }
@@ -15207,7 +15207,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在线游玩已开启，但你尚未登录 RPCN。请在“设置”›“RPCN”中登录，然后重新启动游戏。"
+            "value" : "在线游玩已开启，但你尚未登录 RPCN。请在“设置 › RPCN”中登录，然后重启游戏。"
           }
         }
       }
@@ -15240,7 +15240,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在线游玩使用 RPCN。请启用，并在“设置”›“RPCN”中登录。"
+            "value" : "在线游玩使用 RPCN。请启用，并在“设置 › RPCN”中登录。"
           }
         }
       }
@@ -15595,7 +15595,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“原始完整画质”使用原生分辨率、完整几何与特效密度，以及原始呈现节奏。此模式启用期间，性能限制器会临时禁用。"
+            "value" : "“原始全画质”使用原生分辨率、完整几何与特效密度，以及原始呈现节奏。此模式启用期间，性能限制器会临时禁用。"
           }
         }
       }
@@ -15612,7 +15612,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“原始完整画质”使用原生分辨率、完整几何与特效密度。在严重或危急的散热压力下，主屏幕会临时使用轻量分辨率与特效设置，直到设备降温。"
+            "value" : "“原始全画质”使用原生分辨率、完整几何与特效密度。设备严重过热时，主屏幕会临时改用轻量分辨率与特效设置，直到设备降温。"
           }
         }
       }
@@ -15677,7 +15677,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "外侧上/下色散"
+            "value" : "外侧上下分散度"
           }
         }
       }
@@ -15709,7 +15709,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "此设备存储空间中的安装包和许可"
+            "value" : "此设备存储空间中的安装包和许可证"
           }
         }
       }
@@ -16432,7 +16432,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "面板振幅"
+            "value" : "面板幅度"
           }
         }
       }
@@ -16634,7 +16634,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "粒子个数"
+            "value" : "粒子数量"
           }
         }
       }
@@ -16668,7 +16668,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "粒子流动速度"
+            "value" : "粒子流速"
           }
         }
       }
@@ -16933,7 +16933,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "扰动缩放"
+            "value" : "扰动比例"
           }
         }
       }
@@ -16998,7 +16998,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "选择该游戏的 .rap 许可文件。无论文件名称如何，都会与此游戏匹配。"
+            "value" : "选择该游戏的 .rap 许可证文件。无论文件名称如何，都会与此游戏匹配。"
           }
         }
       }
@@ -17014,7 +17014,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "图片"
+            "value" : "画面"
           }
         }
       }
@@ -17192,7 +17192,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "便携模糊"
+            "value" : "掌机模糊"
           }
         }
       }
@@ -17850,7 +17850,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "重新启动"
+            "value" : "重启"
           }
         }
       }
@@ -18010,7 +18010,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "RPCN 未接受你的密码，因此此游戏处于离线状态。请从“设置”›“RPCN”重新登录。"
+            "value" : "RPCN 未接受你的密码，因此此游戏处于离线状态。请从“设置 › RPCN”重新登录。"
           }
         }
       }
@@ -18426,7 +18426,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "从收藏夹移除"
+            "value" : "从收藏移除"
           }
         }
       }
@@ -18442,7 +18442,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "从收藏夹移除"
+            "value" : "从收藏移除"
           }
         }
       }
@@ -18778,7 +18778,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "重置动态背景设置？"
+            "value" : "要重置动态背景设置吗？"
           }
         }
       }
@@ -19034,7 +19034,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "正在重新启动…"
+            "value" : "正在重启…"
           }
         }
       }
@@ -19243,7 +19243,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "飘带漂移"
+            "value" : "丝带漂流"
           }
         }
       }
@@ -19259,7 +19259,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "飘带样条"
+            "value" : "丝带样条"
           }
         }
       }
@@ -19276,7 +19276,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "飘带数量"
+            "value" : "丝带数量"
           }
         }
       }
@@ -19293,7 +19293,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "飘带几何"
+            "value" : "丝带几何"
           }
         }
       }
@@ -19310,7 +19310,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "飘带材质"
+            "value" : "丝带材质"
           }
         }
       }
@@ -19326,7 +19326,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "飘带"
+            "value" : "丝带"
           }
         }
       }
@@ -19407,7 +19407,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "滚动速度"
+            "value" : "翻滚速度"
           }
         }
       }
@@ -19503,7 +19503,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "樱花绽放"
+            "value" : "樱花盛开"
           }
         }
       }
@@ -19904,7 +19904,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "将游戏画面保存到照片"
+            "value" : "将游戏画面保存到“照片”"
           }
         }
       }
@@ -20215,7 +20215,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "次级振幅"
+            "value" : "次级幅度"
           }
         }
       }
@@ -20249,7 +20249,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "应用后查看背景预览"
+            "value" : "应用后预览背景"
           }
         }
       }
@@ -20266,7 +20266,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "应用前查看背景预览"
+            "value" : "应用前预览背景"
           }
         }
       }
@@ -20651,7 +20651,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "共享 Zip"
+            "value" : "分享 ZIP"
           }
         }
       }
@@ -20748,7 +20748,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "显示正面按键线条波浪"
+            "value" : "显示动作按键线条波"
           }
         }
       }
@@ -20813,7 +20813,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "显示环境辉光"
+            "value" : "显示环境光晕"
           }
         }
       }
@@ -20861,7 +20861,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "显示线条波浪"
+            "value" : "显示线条波"
           }
         }
       }
@@ -20912,7 +20912,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "显示面板辉光"
+            "value" : "显示面板光晕"
           }
         }
       }
@@ -20946,7 +20946,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "显示丝带核心"
+            "value" : "显示丝带内芯"
           }
         }
       }
@@ -20963,7 +20963,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "显示丝带辉光"
+            "value" : "显示丝带光晕"
           }
         }
       }
@@ -21030,7 +21030,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "显示波浪束"
+            "value" : "显示波束"
           }
         }
       }
@@ -21047,7 +21047,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "显示波浪核心"
+            "value" : "显示波形内芯"
           }
         }
       }
@@ -21064,7 +21064,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "显示波浪辉光"
+            "value" : "显示波形光晕"
           }
         }
       }
@@ -21451,7 +21451,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "柔光"
+            "value" : "柔和光晕"
           }
         }
       }
@@ -21468,7 +21468,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "软削波"
+            "value" : "软裁切"
           }
         }
       }
@@ -22247,7 +22247,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "发丝数量"
+            "value" : "丝缕数量"
           }
         }
       }
@@ -22264,7 +22264,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "发丝间距"
+            "value" : "丝缕间距"
           }
         }
       }
@@ -22440,7 +22440,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "点按一个操作，然后按下实体手柄按钮。"
+            "value" : "点按一个操作，然后按下实体手柄按键。"
           }
         }
       }
@@ -22456,7 +22456,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "点按它，点按“分享”，然后点按“存储到‘文件’”。"
+            "value" : "点按它，点按“共享”，然后选择“存储到‘文件’”。"
           }
         }
       }
@@ -22473,7 +22473,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "时域平滑"
+            "value" : "时间平滑"
           }
         }
       }
@@ -22634,7 +22634,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "该验证码不正确或已过期。请使用“重新通过电子邮件发送验证码”获取新验证码。"
+            "value" : "该验证码不正确或已过期。请使用“重新发送验证码邮件”获取新验证码。"
           }
         }
       }
@@ -22858,7 +22858,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "该邀请已无法使用。"
+            "value" : "该邀请已失效。"
           }
         }
       }
@@ -23274,7 +23274,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "安装此软件包时应用被关闭。请重新尝试安装。"
+            "value" : "安装此安装包时应用被关闭。请重新尝试安装。"
           }
         }
       }
@@ -23546,7 +23546,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "游戏的图形部分崩溃，无法安全停止。请关闭 ARMSX3 并重新打开以继续游玩。"
+            "value" : "游戏的图形渲染崩溃，无法安全停止。请关闭 ARMSX3 并重新打开以继续游玩。"
           }
         }
       }
@@ -23674,7 +23674,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "该软件包与 Sony 的校验和不匹配，因此未安装。请重试。"
+            "value" : "该安装包与 Sony 的校验和不匹配，因此未安装。请重试。"
           }
         }
       }
@@ -23994,7 +23994,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "该 zip 指定了其文件夹之外的文件，因此被拒绝"
+            "value" : "该 zip 包含指向其文件夹外部的路径，因此被拒绝"
           }
         }
       }
@@ -24106,7 +24106,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "此软件包空间不足。请释放一些空间后重试。"
+            "value" : "此安装包空间不足。请释放一些空间后重试。"
           }
         }
       }
@@ -24330,7 +24330,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "该游戏要么没有奖杯组，要么尚未打开奖杯组；许多游戏只有进入菜单或开始游玩后才会打开。请在本次会话稍后再查看。"
+            "value" : "该游戏要么没有奖杯组，要么尚未打开奖杯组；许多游戏只有进入菜单或开始游玩后才会打开。请在游玩途中稍后再查看。"
           }
         }
       }
@@ -24346,7 +24346,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "该游戏位于应用不拥有的文件夹中，因此其文件保持原位。它只会从游戏库中移除；游戏文件夹可再次显示它。"
+            "value" : "该游戏位于应用无权管理的文件夹中，因此其文件会保留在原位。它只会从游戏库移除；可在“游戏文件夹”中重新显示。"
           }
         }
       }
@@ -24586,7 +24586,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "此游戏需要 RPCN 才能在线游玩，而 PSN 状态设为“模拟”。请在设置 › RPCN 中开启在线游玩，然后重新启动游戏。"
+            "value" : "此游戏需要 RPCN 才能在线游玩，而 PSN 状态设为“模拟”。请在“设置 › RPCN”中开启“在线游玩”，然后重启游戏。"
           }
         }
       }
@@ -24634,7 +24634,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "游戏正忙，无法保存。请在此游戏的设置中开启兼容即时存档模式，重启游戏，然后再次保存。"
+            "value" : "游戏正忙，无法保存。请在此游戏的设置中开启“兼容即时存档模式”，重启游戏，然后再次保存。"
           }
         }
       }
@@ -24698,7 +24698,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "这会将所有动态背景控件和所选调色板恢复为默认值。"
+            "value" : "将所有动态背景控制项和所选调色板恢复为默认值。"
           }
         }
       }
@@ -24730,7 +24730,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "此已保存的调色板已关闭暗色效果，因此强度会被忽略。"
+            "value" : "此已保存调色板的暗色效果已关闭，因此强度不起作用。"
           }
         }
       }
@@ -24762,7 +24762,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "此状态由不同版本的 ARMSX3 保存，无法在此版本中加载。"
+            "value" : "此即时存档由不同版本的 ARMSX3 保存，无法在当前版本中读取。"
           }
         }
       }
@@ -24924,7 +24924,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "触控导航将释放手柄焦点，并卸载其未使用的焦点与滚动资源。"
+            "value" : "触控导航将释放手柄焦点，并卸载其未激活的焦点和滚动资源。"
           }
         }
       }
@@ -24940,7 +24940,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "高塔光球"
+            "value" : "塔与光球"
           }
         }
       }
@@ -25716,7 +25716,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "使用手柄导航？"
+            "value" : "要使用手柄导航吗？"
           }
         }
       }
@@ -25796,7 +25796,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在可用时对 RPCN 使用 IPv6。上游实验性功能；除非服务器要求，否则请保持关闭。"
+            "value" : "在可用时对 RPCN 使用 IPv6。实验性功能（来自上游）；除非服务器要求，否则请保持关闭。"
           }
         }
       }
@@ -25862,7 +25862,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "使用原始完整质量的动态壁纸"
+            "value" : "使用原始全画质动态壁纸"
           }
         }
       }
@@ -25895,7 +25895,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "使用触控导航？"
+            "value" : "要使用触控导航吗？"
           }
         }
       }
@@ -25927,7 +25927,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "用于横向"
+            "value" : "用于横屏背景"
           }
         }
       }
@@ -25943,7 +25943,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "用于主屏"
+            "value" : "用于主背景"
           }
         }
       }
@@ -25975,7 +25975,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "对 %@ 使用“全部游戏”的值"
+            "value" : "对 %@ 使用“所有游戏”的值"
           }
         }
       }
@@ -26007,7 +26007,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "用于横向。"
+            "value" : "用于横屏背景。"
           }
         }
       }
@@ -26023,7 +26023,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "用于主屏和横向。"
+            "value" : "用于主背景和横屏背景。"
           }
         }
       }
@@ -26039,7 +26039,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "用于主屏。"
+            "value" : "用于主背景。"
           }
         }
       }
@@ -26264,7 +26264,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "垂直电平"
+            "value" : "垂直高度"
           }
         }
       }
@@ -26315,7 +26315,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "垂直散布"
+            "value" : "垂直扩散"
           }
         }
       }
@@ -26477,7 +26477,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "正在等待连接，%lld%"
+            "value" : "正在等待连接，百分之 %lld"
           }
         }
       }
@@ -26574,7 +26574,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "波形振幅"
+            "value" : "波幅"
           }
         }
       }
@@ -26608,7 +26608,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "波形数量"
+            "value" : "波浪数量"
           }
         }
       }
@@ -26625,7 +26625,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "波形曲率"
+            "value" : "波浪曲率"
           }
         }
       }
@@ -26659,7 +26659,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "波形高度"
+            "value" : "波浪高度"
           }
         }
       }
@@ -26693,7 +26693,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "波形不透明度"
+            "value" : "波浪不透明度"
           }
         }
       }
@@ -26710,7 +26710,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "波形整形"
+            "value" : "波形塑形"
           }
         }
       }
@@ -26727,7 +26727,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "波形间距"
+            "value" : "波浪间距"
           }
         }
       }
@@ -26839,7 +26839,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "你正在编辑哪位玩家的按键、摇杆和倾斜。"
+            "value" : "选择你要编辑按键、摇杆和体感倾斜的玩家。"
           }
         }
       }
@@ -27017,7 +27017,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Y 振幅"
+            "value" : "Y 幅度"
           }
         }
       }
@@ -27373,7 +27373,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "你的位置会先自动保存。"
+            "value" : "会先自动保存你的当前进度。"
           }
         }
       }
@@ -27406,7 +27406,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Z 振幅"
+            "value" : "Z 幅度"
           }
         }
       }
@@ -27423,7 +27423,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Z 细节缩放"
+            "value" : "Z 细节比例"
           }
         }
       }
@@ -28414,13 +28414,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "此文件中的补丁未导入。"
+                  "value" : "未导入此文件中的任何补丁（共 %lld 个）。"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "此文件中的 %lld 个补丁均未导入。"
+                  "value" : "未导入此文件中的任何补丁（共 %lld 个）。"
                 }
               }
             }
