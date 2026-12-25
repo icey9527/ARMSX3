@@ -205,7 +205,6 @@ jobs:
           grep -q '<key>get-task-allow</key>' /tmp/ent-dyn.xml || { echo "dyn get-task-allow missing"; exit 1; }
           zip -qry "../dist/ARMSX3-iOS15-$TAG-dyn.ipa" Payload
           cd ..
-          tar --exclude=./.git --exclude=./ios/build --exclude=./ios/build-deps --exclude=./.ccache -czf "dist/ARMSX3-iOS15-$TAG-source.tar.gz" .
           ls -la dist
       - uses: actions/upload-artifact@v4
         with:
@@ -223,14 +222,15 @@ jobs:
           body: |
             ARMSX3 向下移植：官方 ARMSX3 iOS（部署目标 17.4）-> iOS / iPadOS 15.2+（含 15.5/15.6），TrollStore 安装，中文化。
 
-            ## compat.2（重要：主包已去掉 dynamic-codesigning）
+            ## compat.5（修复向导 Skip 闪退真根因；主包无 dynamic-codesigning）
+            - 真根因（compat.4 实机 ips 符号化实锤）：OverlayActionRow 等 6 处「String 版 init 本地化后委托泛型版」重载，委托实参是 String，精确匹配回 String 版自身而非 @_disfavoredOverload 泛型版，无限自递归 496 层栈溢出（向导 Step 2 点 Skip 进 Step 3 构造行时触发）。compat.3/compat.4 的导航垫片改动不是根因（保留，无害）。compat.5 把委托实参包成 Substring 强制命中泛型版，6 处同模式一并修（OverlayHeader/OverlayActionRow/OverlayToggleRow/SettingsMessage/QuickMenu 行/ControllerGameContextMenu 行），DS 已审。
+            - Release 不再分发源码包（占空间；GitHub 自动源码下载仍在）。
             - 实机结论（M1 iPadOS 15.6）：带 dynamic-codesigning 的包在 spawn 阶段被 PPL/trustcache 拒绝（Code 85），进程根本起不来；不带该 entitlement 的包进程能启动、scene 能激活。Madeira / Hitode / Hinoki 在 15.6 上跑 JIT 都不带 dynamic-codesigning，靠调试器附加（CS_DEBUGGED）。
             - `.ipa` - **主包（默认）**：无 dynamic-codesigning，entitlements 对齐 Madeira（get-task-allow + allow-jit + extended-virtual-addressing + increased-memory-limit）。用 TrollStore 安装（覆盖安装保留数据）。**JIT 开法：在 TrollStore 里长按图标选「Open with JIT」启动，或先用 StikDebug/StikJIT 类 helper 附加**；直接点图标启动则 JIT 关闭，可进界面浏览菜单（明确提示 JIT off），不能启动游戏。
             - `.tipa` - 主包的同包副本。
             - `-dyn.ipa` - 对照包：同二进制加回 dynamic-codesigning。**警告：当前设备态（M1 iPadOS 15.6）装它会 Code 85 打不开**，仅作其他设备/系统版本的判别，不要当主包。
             - 启动崩溃防护：compatOnChange initial 改异步延迟+幂等赋值、根观察者发布守卫；iOS<16（pre-TXM）dual-map 构造失败软失败（JIT off 安全进 UI，不再 abort）、跳过 StikDebug brk 握手、helper/debugger 附加成功（CS_DEBUGGED + stub 探针）才判 JIT on。
             - 启动面包屑：start/checkJIT/verdict/prepare 各阶段打 NSLog/os_log 进 syslog，下次崩溃可按最后一条 breadcrumb 定位。
-            - 解释器兜底**未接**：RPCS3 的 PPU/SPU interpreter 配置存在，但本移植的 prepare/boot 门控、配置分层与 dual-map 池假设都是按 JIT 路线写的，未经实机验证硬接可能在 prepare 阶段崩；compat.2 先保证 JIT off 能进 UI，解释器留待后续单独验证，不假装已支持。
-            - `-source.tar.gz` - 本次构建源码（GPL-2.0）
+            - 解释器兜底**未接**：RPCS3 的 PPU/SPU interpreter 配置存在，但本移植的 prepare/boot 门控、配置分层与 dual-map 池假设都是按 JIT 路线写的，未经实机验证硬接可能在 prepare 阶段崩；先保证 JIT off 能进 UI，解释器留待后续单独验证，不假装已支持。
 
-            未实机验证（compat.2 本身）：需在 iPadOS 15.6 TrollStore 设备上确认启动、Open with JIT 后 JIT on、游戏运行。
+            未实机验证（compat.5 本身）：需在 iPadOS 15.6 TrollStore 设备上确认向导 Skip/Continue 走完七步、Open with JIT 后 JIT on、游戏运行。

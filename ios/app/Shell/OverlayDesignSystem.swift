@@ -265,7 +265,8 @@ struct OverlayHeader: View {
     // A literal title is a String Catalog key; a String title is data and is shown as written.
     init(systemImage: String, title: String, subtitle: String? = nil, compact: Bool, inline: Bool = false,
          rowGutter: CGFloat? = nil) {
-        self.init(systemImage: systemImage, title: String(localized: "\(title)"), subtitle: subtitle, compact: compact,
+        // Substring(...) forces the generic overload below; a plain String re-matches this init and recurses forever.
+        self.init(systemImage: systemImage, title: Substring(String(localized: "\(title)")), subtitle: subtitle, compact: compact,
                   inline: inline, rowGutter: rowGutter)
     }
 
@@ -377,7 +378,8 @@ struct OverlayActionRow: View {
         showsChevron: Bool = false,
         action: @escaping () -> Void
     ) {
-        self.init(controllerNavigationID: controllerNavigationID, label: String(localized: "\(label)"),
+        // Substring(...) forces the generic overload below; a plain String re-matches this init and recurses forever.
+        self.init(controllerNavigationID: controllerNavigationID, label: Substring(String(localized: "\(label)")),
                   systemImage: systemImage, trailingValue: trailingValue, isDestructive: isDestructive,
                   keepsTrailingValue: keepsTrailingValue, showsChevron: showsChevron, action: action)
     }
@@ -497,7 +499,8 @@ struct OverlayToggleRow: View {
         systemImage: String,
         isOn: Binding<Bool>
     ) {
-        self.init(controllerNavigationID: controllerNavigationID, label: String(localized: "\(label)"),
+        // Substring(...) forces the generic overload below; a plain String re-matches this init and recurses forever.
+        self.init(controllerNavigationID: controllerNavigationID, label: Substring(String(localized: "\(label)")),
                   systemImage: systemImage, isOn: isOn)
     }
 

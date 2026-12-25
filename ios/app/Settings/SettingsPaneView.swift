@@ -143,7 +143,8 @@ struct SettingsMessage: View {
 
     // Literal copy is a String Catalog key; a String is shown as written.
     init(heading: String, message: String) {
-        self.init(heading: String(localized: "\(heading)"), message: String(localized: "\(message)"))
+        // Substring(...) forces the generic overload below; a plain String re-matches this init and recurses forever.
+        self.init(heading: Substring(String(localized: "\(heading)")), message: Substring(String(localized: "\(message)")))
     }
 
     @_disfavoredOverload

@@ -379,7 +379,8 @@ struct LiveStepRow: View {
     // A literal label is a String Catalog key; a String label (a core setting's name) is shown as written.
     init(navigationID: String, label: String, systemImage: String, value: String,
          down: @escaping () -> Void, up: @escaping () -> Void) {
-        self.init(navigationID: navigationID, label: String(localized: "\(label)"), systemImage: systemImage, value: value,
+        // Substring(...) forces the generic overload below; a plain String re-matches this init and recurses forever.
+        self.init(navigationID: navigationID, label: Substring(String(localized: "\(label)")), systemImage: systemImage, value: value,
                   down: down, up: up)
     }
 

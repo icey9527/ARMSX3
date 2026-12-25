@@ -46,7 +46,8 @@ struct GameLibraryControllerMenuItem: Identifiable, Equatable {
     // A literal title is a String Catalog key; a String title is data and is shown as written.
     init(action: GameLibraryControllerMenuAction, title: String, systemImage: String,
          showsDisclosure: Bool = false, isDestructive: Bool = false) {
-        self.init(action: action, title: String(localized: "\(title)"), systemImage: systemImage,
+        // Substring(...) forces the generic overload below; a plain String re-matches this init and recurses forever.
+        self.init(action: action, title: Substring(String(localized: "\(title)")), systemImage: systemImage,
                   showsDisclosure: showsDisclosure, isDestructive: isDestructive)
     }
 
