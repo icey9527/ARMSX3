@@ -8,9 +8,9 @@ on:
         type: boolean
         default: false
       version:
-        description: "Release 标签（如 v0.0.5-ios15-compat）"
+        description: "Release 标签（如 v0.0.5-ios15）"
         required: false
-        default: "v0.0.5-ios15-compat"
+        default: "v0.0.5-ios15"
       runner:
         description: "macOS runner"
         required: false
