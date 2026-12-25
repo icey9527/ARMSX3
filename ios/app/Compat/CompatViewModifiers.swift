@@ -13,6 +13,10 @@ private struct CompatOnChangeModifier<Value: Equatable>: ViewModifier {
     let action: (Value, Value) -> Void
     @State private var old: Value
     @State private var didInitial = false
+    // Reference box, so dispatch state is shared across struct copies and
+    // async closures never capture the modifier itself.
+    private final class DispatchBox { var dispatching = false }
+    @State private var box = DispatchBox()
 
     init(value: Value, initial: Bool, action: @escaping (Value, Value) -> Void) {
         self.value = value
@@ -21,17 +25,48 @@ private struct CompatOnChangeModifier<Value: Equatable>: ViewModifier {
         _old = State(initialValue: value)
     }
 
+    // ios15-compat: the initial action is deferred one runloop and fired once.
+    // Firing it synchronously in onAppear published into root-observed
+    // singletons (XmbLibraryCover) during the first view update, which
+    // re-entered the whole tree; on iOS 15 that recursion is a stack-overflow
+    // candidate for the nodyn launch crash. A change that arrives while an
+    // action is already on the stack is likewise deferred, breaking any
+    // synchronous publish -> recompute -> onChange cycle.
+    private func dispatch(_ previous: Value, _ new: Value) {
+        let box = box
+        let action = self.action
+        if box.dispatching {
+            DispatchQueue.main.async { action(previous, new) }
+            return
+        }
+        box.dispatching = true
+        action(previous, new)
+        box.dispatching = false
+    }
+
     func body(content: Content) -> some View {
         content
             .onChange(of: value) { new in
+                guard new != old else { return }
                 let previous = old
                 old = new
-                action(previous, new)
+                dispatch(previous, new)
             }
             .onAppear {
                 if initial, !didInitial {
                     didInitial = true
-                    action(value, value)
+                    let value = value
+                    let box = box
+                    let action = self.action
+                    DispatchQueue.main.async {
+                        if box.dispatching {
+                            DispatchQueue.main.async { action(value, value) }
+                        } else {
+                            box.dispatching = true
+                            action(value, value)
+                            box.dispatching = false
+                        }
+                    }
                 }
             }
     }

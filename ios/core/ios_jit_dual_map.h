@@ -190,6 +190,10 @@ namespace utils
 
 		// 1 only when the mechanism is active AND every read-back agreed.
 		int                ok;
+
+		// 1 on iOS < 16 (pre-TXM): dual-map failures are soft (verdict off, UI still
+		// enters) and a debugger attach alone grants JIT; see ios15-compat.
+		int                pre_txm;
 	};
 
 	// Fills out for one pool, or zeroes it with ? protections when inactive; pool 3 reads at its lowest live unit, ok 0 when none is live.

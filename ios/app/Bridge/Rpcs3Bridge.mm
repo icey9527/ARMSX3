@@ -151,6 +151,7 @@ void append_settings_text(void* context, const char* text, uint32_t size)
 
 + (void)isJITAvailableWithCompletion:(void (^)(BOOL available, NSString* reason))completion
 {
+	NSLog(@"ARMSX3 breadcrumb: bridge-isJITAvailable-begin");
 	dispatch_async(rpcs3_bridge_queue(), ^{
 		int32_t state = 0;
 		char reason[64] = {0};
@@ -162,6 +163,7 @@ void append_settings_text(void* context, const char* text, uint32_t size)
 		const char* const reason_word = reason;
 		static dispatch_once_t once;
 		dispatch_once(&once, ^{ (void)armsx3_launch_record_write(on ? 1 : 0, reason_word); });
+		NSLog(@"ARMSX3 breadcrumb: bridge-isJITAvailable-end on=%d reason=%@", on ? 1 : 0, word);
 		dispatch_async(dispatch_get_main_queue(), ^{
 			completion(on, word);
 		});
@@ -265,6 +267,7 @@ static NSString* rpcs3_report_word(const char* field, size_t size)
 
 + (void)prepareWithCompletion:(void (^)(NSInteger hostErrno, NSInteger initStatus))completion
 {
+	NSLog(@"ARMSX3 breadcrumb: bridge-prepare-begin");
 	dispatch_async(rpcs3_bridge_queue(), ^{
 		// Host services before Initialize is the ABI's precondition. The statics are touched only on this serial queue.
 		static BOOL done;
@@ -278,6 +281,7 @@ static NSString* rpcs3_report_word(const char* field, size_t size)
 		}
 		const NSInteger host_result = host;
 		const NSInteger init_result = init_status;
+		NSLog(@"ARMSX3 breadcrumb: bridge-prepare-end host=%ld init=%ld", (long)host_result, (long)init_result);
 		dispatch_async(dispatch_get_main_queue(), ^{
 			completion(host_result, init_result);
 		});

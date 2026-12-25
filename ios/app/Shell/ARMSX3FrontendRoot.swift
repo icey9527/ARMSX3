@@ -76,7 +76,7 @@ struct ARMSX3FrontendRoot: View {
                     .onAppear { XmbInGame.shared.nextDisc = nil }
             }
             .compatOnChange(of: setup != nil, initial: true) { _, up in
-                XmbLibraryCover.shared.setupUp = up
+                if XmbLibraryCover.shared.setupUp != up { XmbLibraryCover.shared.setupUp = up }
                 if !up, crashOfferWaits {
                     crashOfferWaits = false
                     crashOffer = true
@@ -87,7 +87,7 @@ struct ARMSX3FrontendRoot: View {
                 }
             }
             .compatOnChange(of: crashOffer || report != nil || linkMessage != nil, initial: true) { _, up in
-                XmbLibraryCover.shared.rootModal = up
+                if XmbLibraryCover.shared.rootModal != up { XmbLibraryCover.shared.rootModal = up }
             }
             .fullScreenCover(item: $setup) { request in
                 SetupFlow(start: request.step, library: library, controllerInput: controllerInput, onEnd: { setup = nil })
@@ -280,6 +280,7 @@ struct ARMSX3FrontendRoot: View {
 
     /// A test build's look at the menus without JIT: the core is never prepared, so only the cached library shows.
     private func browseWithoutJit() {
+        NSLog("ARMSX3 breadcrumb: browse-without-jit")
         EmulatorSession.shared.browsing = true
         stage = .ready
         Task { await library.start() }
@@ -298,6 +299,7 @@ struct ARMSX3FrontendRoot: View {
     }
 
     private func start() async {
+        NSLog("ARMSX3 breadcrumb: start-begin")
         UpdateStore.shared.library = library
         UpdateStore.shared.launch()
         guard !started else { return }
@@ -330,7 +332,9 @@ struct ARMSX3FrontendRoot: View {
         ConfigDatabase.refreshIfStale()
 
         let session = EmulatorSession.shared
+        NSLog("ARMSX3 breadcrumb: checkJIT-begin")
         let on = await session.checkJIT()
+        NSLog("ARMSX3 breadcrumb: checkJIT-end on=%d reason=%@ helper=%@", on ? 1 : 0, session.jitReason, session.jitHelperOutcome)
         let defaults = UserDefaults.standard
         let migrationPending = JitFallback.migrates(storedMethod: SettingsStore.shared.jitMethod)
         // A backup restore can bring the old word back, and the once-only key stops a second notice.
@@ -352,11 +356,14 @@ struct ARMSX3FrontendRoot: View {
         DiagnosticsSession.shared.recordLaunch()
         presentSetupIfDue()
         if !on {
+            NSLog("ARMSX3 breadcrumb: stage-jitOff reason=%@", session.jitReason)
             stage = .jitOff(session.jitReason)
             return
         }
 
+        NSLog("ARMSX3 breadcrumb: prepare-begin")
         let (host, initStatus) = await Rpcs3Bridge.prepare()
+        NSLog("ARMSX3 breadcrumb: prepare-end host=%d init=%d", host, initStatus)
         guard host == 0, initStatus == 0 else {
             stage = .failed(String(localized: "Could not start the emulator (host \(host), init \(initStatus))."))
             return
@@ -371,6 +378,7 @@ struct ARMSX3FrontendRoot: View {
         _ = await SpuLoopDetectionReset.ensure()
 
         // Shown at once over the cached library; this runs before GameListView's .task, so the model starts once.
+        NSLog("ARMSX3 breadcrumb: stage-ready")
         stage = .ready
         // The alert would close setup's cover to show itself, so it waits for setup to end.
         if DiagnosticsSession.shared.crashed != nil, setup == nil {

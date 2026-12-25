@@ -67,12 +67,17 @@ import Foundation
 
     @discardableResult
     func checkJIT() async -> Bool {
+        NSLog("ARMSX3 breadcrumb: session-checkJIT-begin")
         let (available, reason) = await withCheckedContinuation { continuation in
             Rpcs3Bridge.isJITAvailable { available, reason in continuation.resume(returning: (available, reason)) }
         }
-        jitAvailable = available
-        jitReason = reason
-        jitHelperOutcome = Rpcs3Bridge.jitHelperOutcome()
+        // Idempotent assignment: @Published fires even for an unchanged value,
+        // and the root observer turns that into a whole-tree recompute.
+        if jitAvailable != available { jitAvailable = available }
+        if jitReason != reason { jitReason = reason }
+        let helper = Rpcs3Bridge.jitHelperOutcome()
+        if jitHelperOutcome != helper { jitHelperOutcome = helper }
+        NSLog("ARMSX3 breadcrumb: session-checkJIT-end on=%d reason=%@", available ? 1 : 0, reason)
         return available
     }
 

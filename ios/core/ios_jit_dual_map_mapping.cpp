@@ -26,8 +26,53 @@ namespace utils
 
 #if defined(__APPLE__) && defined(ARCH_ARM64)
 
+#include <os/log.h>
+
+extern "C" int csops(pid_t, unsigned int, void*, std::size_t);
+
 namespace jit_dual_map_internal
 {
+	// ios15-compat: iOS < 16 is pre-TXM (Darwin < 22). There is no TXM page
+	// prepare and no dynamic-codesigning spawn path on the target device, so
+	// dual-map failures must be soft (JIT verdict off, UI still enters) and
+	// the StikDebug brk handshake must not run; only a helper/debugger attach
+	// (CS_DEBUGGED, the Madeira/Hitode route) grants JIT.
+	bool pre_txm_ios()
+	{
+#if TARGET_OS_IPHONE
+		static const bool pre = [] {
+			char release[64] = {};
+			std::size_t len = sizeof(release);
+			if (::sysctlbyname("kern.osrelease", release, &len, nullptr, 0) != 0)
+				return false;
+			const int major = std::atoi(release);
+			return major > 0 && major < 22;
+		}();
+		return pre;
+#else
+		return false;
+#endif
+	}
+
+	// CS_DEBUGGED survives the helper's detach (P_TRACED does not), and on
+	// pre-TXM iOS it is the JIT grant a StikJIT-style helper leaves behind.
+	bool cs_debugged()
+	{
+		unsigned int flags = 0;
+		constexpr unsigned int k_cs_ops_status = 0;
+		constexpr unsigned int k_cs_debugged = 0x10000000u;
+		return csops(::getpid(), k_cs_ops_status, &flags, sizeof(flags)) == 0
+			&& (flags & k_cs_debugged) != 0;
+	}
+
+	// Launch breadcrumbs into the unified log (syslog), so a crash report can
+	// be matched to the last stage reached. Words and numbers only.
+	void breadcrumb(const char* stage, const char* detail)
+	{
+		os_log(OS_LOG_DEFAULT, "ARMSX3 breadcrumb: %{public}s %{public}s", stage, detail ? detail : "");
+		utils::stderr_witness_printf("ARMSX3 breadcrumb: %s %s\n", stage, detail ? detail : "");
+	}
+
 	// The block geometry the device probes measured; do not round or rearrange it.
 	constexpr unsigned long long k_block_size = 0x140000000ull; // block_size_bytes, 5 GiB
 	constexpr unsigned long long k_alias_off      = 0x80000000ull;  // alias_offset
@@ -113,10 +158,33 @@ namespace jit_dual_map_internal
 				return;
 			}
 
-			build();
+			breadcrumb("dual-map-construct-begin", pre_txm_ios() ? "pre-txm" : "txm");
+			const bool built = build();
+			breadcrumb("dual-map-construct-end", built ? enabler_reason : "inactive");
 		}
 
-		void build()
+		// Pre-TXM: soft-fail instead of aborting, so the verdict reads off and
+		// the UI enters. TXM keeps the upstream abort-at-the-cause.
+		bool fail(const char* what, const char* detail, long long value)
+		{
+			if (!pre_txm_ios())
+				abort_at_the_cause(what, detail, value);
+			breadcrumb("dual-map-soft-fail", what);
+			utils::stderr_witness_printf(
+				"ARMSX3: JIT dual mapping unavailable on pre-TXM iOS: %s (%s = %lld). "
+				"Continuing with JIT off.\n", what, detail, value);
+			if (base != nullptr)
+				::munmap(base, static_cast<std::size_t>(k_block_size));
+			base = nullptr;
+			alias = nullptr;
+			active = false;
+			// jit_rw() must be the identity again once the block is gone.
+			utils::g_code_rw_offset = 0;
+			enabler_reason = "dual-map-unavailable";
+			return false;
+		}
+
+		bool build()
 		{
 			// Created with execute: a PROT_NONE block's maximum is rw-, so execute could never be added later.
 			void* got = ::mmap(nullptr, static_cast<std::size_t>(k_block_size),
@@ -125,7 +193,7 @@ namespace jit_dual_map_internal
 
 			if (got == MAP_FAILED)
 			{
-				abort_at_the_cause("the 5 GiB PROT_READ|PROT_EXEC reservation was refused",
+				return fail("the 5 GiB PROT_READ|PROT_EXEC reservation was refused",
 					"errno", static_cast<long long>(errno));
 			}
 
@@ -144,13 +212,13 @@ namespace jit_dual_map_internal
 
 			if (kr != KERN_SUCCESS)
 			{
-				abort_at_the_cause("vm_remap refused the writable alias",
+				return fail("vm_remap refused the writable alias",
 					kern_return_name(kr), static_cast<long long>(kr));
 			}
 
 			if (reinterpret_cast<unsigned char*>(target) != base + k_alias_off)
 			{
-				abort_at_the_cause("VM_FLAGS_FIXED did not honour the alias address",
+				return fail("VM_FLAGS_FIXED did not honour the alias address",
 					"delta", static_cast<long long>(
 						reinterpret_cast<unsigned char*>(target) - (base + k_alias_off)));
 			}
@@ -160,7 +228,7 @@ namespace jit_dual_map_internal
 			// Checked first, so the message names the cause rather than the symptom.
 			if ((max & VM_PROT_WRITE) == 0)
 			{
-				abort_at_the_cause("the alias inherited a maximum protection without write",
+				return fail("the alias inherited a maximum protection without write",
 					"max_protection", static_cast<long long>(max));
 			}
 
@@ -170,14 +238,14 @@ namespace jit_dual_map_internal
 			if (::mprotect(alias, static_cast<std::size_t>(k_alias_size),
 					PROT_READ | PROT_WRITE) != 0)
 			{
-				abort_at_the_cause("mprotect could not make the alias writable",
+				return fail("mprotect could not make the alias writable",
 					"errno", static_cast<long long>(errno));
 			}
 
 			if (::mprotect(base + k_data_off, static_cast<std::size_t>(k_data_size),
 					PROT_READ | PROT_WRITE) != 0)
 			{
-				abort_at_the_cause("mprotect could not make pool 2's data half writable",
+				return fail("mprotect could not make pool 2's data half writable",
 					"errno", static_cast<long long>(errno));
 			}
 
@@ -186,7 +254,7 @@ namespace jit_dual_map_internal
 
 			if (utils::g_code_rw_offset != static_cast<ptrdiff_t>(k_code_rw_offset))
 			{
-				abort_at_the_cause("g_code_rw_offset is not the measured 0x80000000",
+				return fail("g_code_rw_offset is not the measured 0x80000000",
 					"offset", static_cast<long long>(utils::g_code_rw_offset));
 			}
 
@@ -196,14 +264,14 @@ namespace jit_dual_map_internal
 
 			if (!alias_rr.contained || (alias_rr.prot & VM_PROT_WRITE) == 0)
 			{
-				abort_at_the_cause("the alias did not read back writable",
+				return fail("the alias did not read back writable",
 					"conferred protection", static_cast<long long>(alias_rr.prot));
 			}
 
 			if ((alias_rr.prot & VM_PROT_EXECUTE) != 0)
 			{
 				// An executable alias would be a W+X page, the thing this rung exists to avoid.
-				abort_at_the_cause("the alias read back EXECUTABLE, which is a W+X page",
+				return fail("the alias read back EXECUTABLE, which is a W+X page",
 					"conferred protection", static_cast<long long>(alias_rr.prot));
 			}
 
@@ -212,13 +280,13 @@ namespace jit_dual_map_internal
 
 			if (!exec_rr.contained || (exec_rr.prot & VM_PROT_EXECUTE) == 0)
 			{
-				abort_at_the_cause("the executable half did not read back executable",
+				return fail("the executable half did not read back executable",
 					"conferred protection", static_cast<long long>(exec_rr.prot));
 			}
 
 			if ((exec_rr.prot & VM_PROT_WRITE) != 0)
 			{
-				abort_at_the_cause("the executable half read back WRITABLE, which is a W+X page",
+				return fail("the executable half read back WRITABLE, which is a W+X page",
 					"conferred protection", static_cast<long long>(exec_rr.prot));
 			}
 
@@ -269,6 +337,7 @@ namespace jit_dual_map_internal
 				available_at_launch >> 20, prep_pool2_bytes >> 20, prep_pool3_bytes >> 20);
 
 			active = true;
+			return true;
 		}
 
 		// Runs once the request returned, when the debugger has finished writing the report.
@@ -523,10 +592,45 @@ namespace jit_dual_map_internal
 
 		void prepare_whole_executable_half()
 		{
+			breadcrumb("dual-map-prepare-begin", pre_txm_ios() ? "pre-txm" : "txm");
 			// Only a successful built-in prepare skips the StikDebug route below.
 			if (prepare_through_builtin_enabler())
 			{
+				breadcrumb("dual-map-prepare-helper-ok", enabler_reason);
 				probe_after_builtin_prepare();
+				return;
+			}
+
+			if (pre_txm_ios())
+			{
+				// No TXM, no StikDebug brk handshake, no stub guard window for
+				// other threads to fault inside. A debugger already attached
+				// is the grant; prove it with one guarded stub, else JIT off.
+				handshake_outcome = "skipped-pre-txm";
+				script_outcome = "skipped-pre-txm";
+				if (std::strcmp(enabler_reason, "already-traced") != 0
+					&& std::strcmp(enabler_reason, "debugger-attached") != 0 && cs_debugged())
+					enabler_reason = "debugger-attached";
+				breadcrumb("dual-map-prepare-pre-txm", enabler_reason);
+				if (std::strcmp(enabler_reason, "already-traced") == 0
+					|| std::strcmp(enabler_reason, "debugger-attached") == 0)
+				{
+					if (install_stub_guard())
+					{
+						static stub_call probe;
+						plant_stub(base + k_stub_off);
+						run_stub(&probe, base + k_stub_off);
+						stub_after = snapshot_stub(probe);
+						restore_stub_guard();
+						if (std::strcmp(stub_after.outcome, "ok") != 0 || stub_after.value != 42)
+							enabler_reason = "stub-failed";
+					}
+					else
+					{
+						enabler_reason = "stub-failed";
+					}
+					breadcrumb("dual-map-pre-txm-stub", enabler_reason);
+				}
 				return;
 			}
 
@@ -1475,9 +1579,12 @@ namespace utils
 		std::strcpy(out->alias_prot, "?");
 
 		dual_map_block& b = block();
+		out->pre_txm = pre_txm_ios() ? 1 : 0;
 
 		if (!b.active)
 		{
+			out->enabler_reason = b.enabler_reason;
+			out->enabler_selector = b.enabler_selector;
 			return;
 		}
 

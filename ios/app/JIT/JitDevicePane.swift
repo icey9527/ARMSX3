@@ -526,7 +526,8 @@ struct JitOffScreen: View {
     var body: some View {
         CompatNavigationStack {
             JitDevicePane(host: .jitOff, controller: SettingsControllerContext(input: controllerInput), onBack: { false })
-                #if ARMSX3_TESTER
+                // ios15-compat: always offer browsing the menus with JIT off;
+                // on iOS 15 without a helper attach this is the only way in.
                 .toolbar {
                     ToolbarItem(placement: .navigationBarLeading) {
                         if let onBrowse {
@@ -535,7 +536,6 @@ struct JitOffScreen: View {
                         }
                     }
                 }
-                #endif
         }
         .preferredColorScheme(.dark)
         .onAppear {

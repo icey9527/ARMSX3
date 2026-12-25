@@ -12,6 +12,9 @@ namespace armsx3::jit_state
 		bool block_active;
 		const char* enabler_reason;
 		int handshake_performed;
+		// iOS < 16 (pre-TXM, ios15-compat): no TXM page prepare exists, so a debugger
+		// already attached (CS_DEBUGGED) is itself the JIT grant, as on Madeira/Hitode.
+		bool pre_txm = false;
 	};
 
 	struct verdict
@@ -25,9 +28,13 @@ namespace armsx3::jit_state
 		if (!in.is_iphone)
 			return {true, "macos-host"};
 		if (!in.block_active)
-			return {false, "no-dual-map"};
+			return {false, in.enabler_reason != nullptr ? in.enabler_reason : "no-dual-map"};
 		if (in.enabler_reason != nullptr && std::strcmp(in.enabler_reason, "helper-ok") == 0)
 			return {true, "helper-ok"};
+		if (in.pre_txm && in.enabler_reason != nullptr
+			&& (std::strcmp(in.enabler_reason, "already-traced") == 0
+				|| std::strcmp(in.enabler_reason, "debugger-attached") == 0))
+			return {true, in.enabler_reason};
 		if (in.handshake_performed == 1)
 			return {true, "stikdebug-handshake"};
 		return {false, in.enabler_reason != nullptr ? in.enabler_reason : "no-enabler-reason"};

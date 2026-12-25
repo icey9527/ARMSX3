@@ -3,6 +3,10 @@
 #include "rpcs3_ios_abi_internal.h"
 #include "game_exit.h"
 
+#if defined(__APPLE__)
+#include <os/log.h>
+#endif
+
 using namespace armsx3::bridge::abi_internal;
 
 namespace armsx3::bridge::abi_internal
@@ -601,7 +605,13 @@ Rpcs3IOS_Status Rpcs3IOS_GetJitState(int32_t* out_state, char* out_reason, uint3
 	}
 
 	// Needs no Rpcs3IOS_Initialize: the report was filled at static initialisation.
+#if defined(__APPLE__)
+	os_log(OS_LOG_DEFAULT, "ARMSX3 breadcrumb: GetJitState-begin");
+#endif
 	const armsx3::jit_state::verdict v = current_jit_verdict();
+#if defined(__APPLE__)
+	os_log(OS_LOG_DEFAULT, "ARMSX3 breadcrumb: GetJitState-verdict on=%{public}d reason=%{public}s", v.on ? 1 : 0, v.reason);
+#endif
 	*out_state = v.on ? RPCS3_IOS_JIT_ON : RPCS3_IOS_JIT_OFF;
 
 	if (out_reason != nullptr && reason_cap > 0)

@@ -54,6 +54,10 @@ int main()
     run("K", {true, true, "stikdebug-not-attached", 0});
     run("L", {true, true, "no-debugger", 0});
     run("M", {true, true, "debugger-attached", 1});
+    run("N", {true, true, "already-traced", 0, true});
+    run("O", {true, true, "debugger-attached", 0, true});
+    run("P", {true, true, "already-traced", 0, false});
+    run("Q", {true, false, "dual-map-unavailable", 0, true});
     return 0;
 }
 """
@@ -181,6 +185,19 @@ class TheDecisionTableHolds(unittest.TestCase):
 
     def test_m_debugger_attached_with_handshake_is_on(self):
         self.check("M", "1", "stikdebug-handshake")
+
+    # ios15-compat pre-TXM: a debugger attach alone is the JIT grant.
+    def test_n_pre_txm_already_traced_is_on(self):
+        self.check("N", "1", "already-traced")
+
+    def test_o_pre_txm_debugger_attached_is_on(self):
+        self.check("O", "1", "debugger-attached")
+
+    def test_p_txm_already_traced_without_handshake_stays_off(self):
+        self.check("P", "0", "already-traced")
+
+    def test_q_no_block_keeps_the_soft_fail_reason(self):
+        self.check("Q", "0", "dual-map-unavailable")
 
 
 class TheAbiWiresTheDecision(unittest.TestCase):

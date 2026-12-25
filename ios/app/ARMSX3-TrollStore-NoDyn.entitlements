@@ -1,8 +1,15 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- ios15-compat default (compat.2): aligned with Madeira/Hinoki, which run JIT
+     on iOS 15.6. No dynamic-codesigning: on M1 iPadOS 15.6 it is refused at
+     spawn by PPL/trustcache (Code 85). JIT comes from a debugger attach
+     (TrollStore "Open with JIT" / StikDebug / helper) setting CS_DEBUGGED,
+     which get-task-allow permits. -->
 <plist version="1.0">
 <dict>
 	<key>get-task-allow</key>
+	<true/>
+	<key>com.apple.security.cs.allow-jit</key>
 	<true/>
 	<key>com.apple.developer.kernel.extended-virtual-addressing</key>
 	<true/>

@@ -91,7 +91,7 @@ namespace armsx3::bridge::abi_internal
 #if TARGET_OS_IPHONE
 		utils::jit_dual_map_report r{};
 		utils::jit_dual_map_report_pool(utils::jit_pool::asmjit_arena, &r);
-		return armsx3::jit_state::decide({true, r.block_size != 0, r.enabler_reason, r.handshake_performed});
+		return armsx3::jit_state::decide({true, r.block_size != 0, r.enabler_reason, r.handshake_performed, r.pre_txm != 0});
 #else
 		return armsx3::jit_state::decide({false, false, nullptr, 0});
 #endif

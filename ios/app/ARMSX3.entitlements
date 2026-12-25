@@ -18,9 +18,8 @@
 	<!-- Raises the resident-memory jetsam limit; it needs no paid membership and has no effect on iPhone 11 and earlier. -->
 	<key>com.apple.developer.kernel.increased-memory-limit</key>
 	<true/>
-	<!-- TrollStore (ios15-compat): direct JIT without a debugger on iOS 15. -->
-	<key>dynamic-codesigning</key>
-	<true/>
+	<!-- ios15-compat: no dynamic-codesigning (PPL Code 85 at spawn on iOS 15.6
+	     M1); JIT via debugger attach (CS_DEBUGGED) like Madeira/Hinoki. -->
 	<key>com.apple.developer.kernel.extended-virtual-addressing</key>
 	<true/>
 </dict>
