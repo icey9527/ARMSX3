@@ -478,8 +478,9 @@ struct RootView: View {
     @State private var menuLandscape: Bool
 
     @MainActor init(library: LibraryModel? = nil, controllerInput: MenuControllerInputRouter? = nil) {
-        _menuLandscape = State(initialValue: UIApplication.shared.appWindowScene
-            .map { $0.coordinateSpace.bounds.width > $0.coordinateSpace.bounds.height } ?? false)
+        let landscape = UIApplication.shared.appWindowScene
+            .map { $0.coordinateSpace.bounds.width > $0.coordinateSpace.bounds.height } ?? false
+        _menuLandscape = State(initialValue: landscape)
         _library = StateObject(wrappedValue: library ?? LibraryModel())
         _menuControllerInput = StateObject(wrappedValue: controllerInput ?? MenuControllerInputRouter())
         _xmbHost = StateObject(wrappedValue: XmbHost(library: _library.wrappedValue, controllerInput: _menuControllerInput.wrappedValue))
