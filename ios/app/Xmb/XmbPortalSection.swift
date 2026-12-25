@@ -280,7 +280,7 @@ enum XmbPortalArt {
         if FileManager.default.fileExists(atPath: target.path) { return target.path }
         let wide = portal == 1 || portal == 2
         let size = CGSize(width: 480, height: wide ? 480 * 0.74 : 480)
-        let renderer = CompatImageRenderer(content: Canvas { context, size in
+        var renderer = CompatImageRenderer(content: Canvas { context, size in
             switch portal {
             case 1: infinity(&context, size, placed, focus)
             case 2: toyPad(&context, size, placed, focus)
