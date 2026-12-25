@@ -481,9 +481,11 @@ struct RootView: View {
         let landscape = UIApplication.shared.appWindowScene
             .map { $0.coordinateSpace.bounds.width > $0.coordinateSpace.bounds.height } ?? false
         _menuLandscape = State(initialValue: landscape)
-        _library = StateObject(wrappedValue: library ?? LibraryModel())
-        _menuControllerInput = StateObject(wrappedValue: controllerInput ?? MenuControllerInputRouter())
-        _xmbHost = StateObject(wrappedValue: XmbHost(library: _library.wrappedValue, controllerInput: _menuControllerInput.wrappedValue))
+        let libraryModel = library ?? LibraryModel()
+        let router = controllerInput ?? MenuControllerInputRouter()
+        _library = StateObject(wrappedValue: libraryModel)
+        _menuControllerInput = StateObject(wrappedValue: router)
+        _xmbHost = StateObject(wrappedValue: XmbHost(library: libraryModel, controllerInput: router))
     }
 
     // ARMSX2's theme gallery preview, not built in this app.
