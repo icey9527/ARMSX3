@@ -1,0 +1,78 @@
+name: 构建保活
+
+# GitHub Actions cache 默认 7 天未访问即删除。每天检查一次主构建：
+# - 已有构建在跑/排队：不重复触发
+# - 最近一次成功构建在 5 天内：不触发（留 2 天余量给失败重试）
+# - 超过 5 天未构建：触发一次
+# - 保活触发的构建失败：下次检查自动重试，直到成功（每天最多重试一次，防刷爆用量）
+# - push 触发的失败不重试（等下一次提交），除非已超过 5 天
+on:
+  schedule:
+    - cron: "17 18 * * *"
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "强制触发（忽略 5 天间隔，仍不与在跑构建重复）"
+        type: boolean
+        default: false
+
+permissions:
+  actions: write
+  contents: read
+
+concurrency:
+  group: build-keepalive
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TARGET_WORKFLOW: "ios15-trollstore.yml"
+      TARGET_REF: "dev"
+      FORCE: ${{ inputs.force || false }}
+    steps:
+      - name: 检查并按需触发构建
+        run: |
+          set -euo pipefail
+          runs=$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/${TARGET_WORKFLOW}/runs?per_page=30")
+          active=$(echo "$runs" | jq '[.workflow_runs[] | select(.status != "completed")] | length')
+          if [ "$active" -gt 0 ]; then
+            echo "已有构建在跑/排队（$active 个），不重复触发。"
+            exit 0
+          fi
+          total=$(echo "$runs" | jq '.workflow_runs | length')
+          dispatch=0
+          if [ "$FORCE" = "true" ]; then
+            echo "强制触发。"
+            dispatch=1
+          elif [ "$total" -eq 0 ]; then
+            echo "从未构建过，触发。"
+            dispatch=1
+          else
+            latest=$(echo "$runs" | jq -c '.workflow_runs[0]')
+            created=$(echo "$latest" | jq -r '.created_at')
+            conclusion=$(echo "$latest" | jq -r '.conclusion // ""')
+            event=$(echo "$latest" | jq -r '.event')
+            age_days=$(python3 -c "import datetime,sys; t=datetime.datetime.fromisoformat(sys.argv[1].replace('Z','+00:00')); print((datetime.datetime.now(datetime.timezone.utc)-t).total_seconds()/86400)" "$created")
+            echo "最近构建: $created event=$event conclusion=$conclusion age=${age_days}天"
+            if python3 -c "import sys; sys.exit(0 if float(sys.argv[1]) >= 5 else 1)" "$age_days"; then
+              echo "已超过 5 天未构建，触发保活构建。"
+              dispatch=1
+            elif [ "$conclusion" != "success" ] && [ "$event" = "workflow_dispatch" ]; then
+              if python3 -c "import sys; sys.exit(0 if float(sys.argv[1]) >= 0.5 else 1)" "$age_days"; then
+                echo "上次保活构建失败，自动重试。"
+                dispatch=1
+              else
+                echo "上次保活构建失败不到半天，下次检查再重试。"
+              fi
+            else
+              echo "5 天内已构建，不触发。"
+            fi
+          fi
+          if [ "$dispatch" -eq 1 ]; then
+            gh workflow run "$TARGET_WORKFLOW" --repo "$GITHUB_REPOSITORY" --ref "$TARGET_REF" -f publish_release=true -f version=dev -f runner=macos-26-intel
+            echo "已触发 $TARGET_WORKFLOW @ $TARGET_REF"
+          fi
