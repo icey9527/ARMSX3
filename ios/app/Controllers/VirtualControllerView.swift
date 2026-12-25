@@ -942,22 +942,23 @@ private struct FloatingStickZone: View {
     let rect: CGRect
     @GestureState private var touching = false
 
-    var body: some View {
-        // The buttons' regions and the other stick are cut out of the zone.
+    // The buttons' regions and the other stick are cut out of the zone.
+    private var shape: Path {
         let blocked = PadTouches.shared.frames.values.map(PadHit.region) + PadTouches.shared.sticks.filter { $0.key != left }.map(\.value)
-        let shape: Path
         if #available(iOS 17.0, *) {
-            shape = blocked.reduce(Path(CGRect(origin: .zero, size: rect.size))) { zone, region in
+            return blocked.reduce(Path(CGRect(origin: .zero, size: rect.size))) { zone, region in
                 zone.subtracting(Path(region.offsetBy(dx: -rect.minX, dy: -rect.minY)))
             }
-        } else {
-            // Path.subtracting iOS 17+；15 用 even-odd 填充近似挖洞。
-            var combined = Path(CGRect(origin: .zero, size: rect.size))
-            for region in blocked {
-                combined.addPath(Path(region.offsetBy(dx: -rect.minX, dy: -rect.minY)))
-            }
-            shape = combined
         }
+        // Path.subtracting iOS 17+；15 用 even-odd 填充近似挖洞。
+        var combined = Path(CGRect(origin: .zero, size: rect.size))
+        for region in blocked {
+            combined.addPath(Path(region.offsetBy(dx: -rect.minX, dy: -rect.minY)))
+        }
+        return combined
+    }
+
+    var body: some View {
         Color.clear
             .frame(width: rect.width, height: rect.height)
             .contentShape(shape)

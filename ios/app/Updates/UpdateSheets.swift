@@ -492,7 +492,7 @@ struct UpdateTitleSheet: View {
                 Section {
                     layout {
                         Text("Title ID").foregroundStyle(OverlayTheme.textPrimary).fixedSize()
-                        TextField(text: $text, prompt: Text("BLUS30443").foregroundStyle(OverlayTheme.textSecondary)) {
+                        TextField(text: $text, prompt: Text("BLUS30443")) {
                             Text("Title ID")
                         }
                         .textInputAutocapitalization(.characters)

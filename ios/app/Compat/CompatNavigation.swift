@@ -109,7 +109,7 @@ extension View {
     func compatNavigationDestination<Item: Hashable, Destination: View>(
         item: Binding<Item?>,
         @ViewBuilder destination: @escaping (Item) -> Destination
-    ) -> some View where Item.ID: Hashable {
+    ) -> some View {
         if #available(iOS 17.0, *) {
             navigationDestination(item: item, destination: destination)
         } else {
