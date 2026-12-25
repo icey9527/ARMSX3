@@ -37,6 +37,7 @@ jobs:
         with:
           fetch-depth: 0
       - name: Install tools
+        id: tools
         env:
           HOMEBREW_NO_AUTO_UPDATE: "1"
           HOMEBREW_NO_INSTALL_CLEANUP: "1"
@@ -76,6 +77,7 @@ jobs:
         with:
           fetch-depth: 0
       - name: Install tools
+        id: tools
         env:
           HOMEBREW_NO_AUTO_UPDATE: "1"
           HOMEBREW_NO_INSTALL_CLEANUP: "1"
@@ -91,6 +93,7 @@ jobs:
           if ! command -v ldid >/dev/null; then brew install ldid || true; fi
           rustup target add aarch64-apple-ios
           xcodebuild -version
+          echo "xcode_build=$(xcodebuild -version | awk '/Build version/{print $3}')" >> "$GITHUB_OUTPUT"
       - name: Fetch the submodules
         run: bash ios/scripts/bootstrap-submodules.sh --with-llvm
       - uses: ./.github/actions/ios-deps
@@ -115,10 +118,31 @@ jobs:
         with:
           path: ${{ env.CCACHE_DIR }}
           key: ${{ steps.ccache.outputs.cache-primary-key }}
+      - name: Restore Xcode compilation cache (CAS)
+        id: cas
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ github.workspace }}/.build-cache/xcode-cas
+          key: swiftcas-v1-${{ runner.arch }}-${{ steps.tools.outputs.xcode_build }}-${{ github.sha }}
+          restore-keys: |
+            swiftcas-v1-${{ runner.arch }}-${{ steps.tools.outputs.xcode_build }}-
       - name: Build the unsigned IPA
+        env:
+          COMPILATION_CACHE_ENABLE_CACHING: "YES"
+          COMPILATION_CACHE_CAS_PATH: ${{ github.workspace }}/.build-cache/xcode-cas
+          COMPILATION_CACHE_ENABLE_DIAGNOSTIC_REMARKS: "YES"
         run: |
           xcodebuild -downloadComponent MetalToolchain || true
+          xcodebuild -showBuildSettings 2>/dev/null | grep -i COMPILATION_CACHE || echo "COMPILATION_CACHE settings not shown (no project yet)"
           SIGN=0 bash ios/scripts/build-ios-ipa.sh
+          grep -iE "compilation cache|cache hit|cache miss" ios/build/ipa/xcodebuild-Release.log | head -20 >> "$GITHUB_STEP_SUMMARY" || true
+          du -sh .build-cache/xcode-cas 2>/dev/null | tee -a "$GITHUB_STEP_SUMMARY" || true
+      - name: Save Xcode compilation cache (CAS)
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ github.workspace }}/.build-cache/xcode-cas
+          key: ${{ steps.cas.outputs.cache-primary-key }}
       - name: Show the compiler errors
         if: failure()
         run: |

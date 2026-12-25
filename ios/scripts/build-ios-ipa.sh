@@ -187,7 +187,7 @@ build_app() {
 			exit "${EXIT_TOOL}"
 		fi
 	else
-		if ! xcodebuild -project "${ROOT_DIR}/${PROJECT_NAME}.xcodeproj" -scheme "${SCHEME}" -configuration "${CONFIGURATION}" -destination 'generic/platform=iOS' -derivedDataPath "${DERIVED}" CODE_SIGNING_ALLOWED=NO ${tester_flags[@]+"${tester_flags[@]}"} build > "${BUILD_LOG}" 2>&1; then
+		if ! xcodebuild -project "${ROOT_DIR}/${PROJECT_NAME}.xcodeproj" -scheme "${SCHEME}" -configuration "${CONFIGURATION}" -destination 'generic/platform=iOS' -derivedDataPath "${DERIVED}" CODE_SIGNING_ALLOWED=NO COMPILATION_CACHE_ENABLE_CACHING="${COMPILATION_CACHE_ENABLE_CACHING:-NO}" COMPILATION_CACHE_CAS_PATH="${COMPILATION_CACHE_CAS_PATH:-}" COMPILATION_CACHE_ENABLE_DIAGNOSTIC_REMARKS="${COMPILATION_CACHE_ENABLE_DIAGNOSTIC_REMARKS:-NO}" -showBuildTimingSummary ${tester_flags[@]+"${tester_flags[@]}"} build > "${BUILD_LOG}" 2>&1; then
 			tail -30 "${BUILD_LOG}" >&2
 			echo "error: xcodebuild failed (unsigned)." >&2
 			exit "${EXIT_TOOL}"
