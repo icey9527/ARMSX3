@@ -337,6 +337,14 @@ namespace vk
 		// decoding them on the CPU.
 		optional_features_support.texture_compression_bc = features.textureCompressionBC;
 
+#if defined(__APPLE__) && TARGET_OS_IPHONE
+		// MoltenVK reports textureCompressionBC on iOS, but iOS Metal has no BC
+		// pixel formats (they are macOS-only): the first DXT texture aborts in
+		// -[MTLTextureDescriptor setPixelFormat:] (BLJS10244, every run). Never
+		// trust the flag here; DXT textures decode on the CPU instead.
+		optional_features_support.texture_compression_bc = false;
+#endif
+
 		if (!features.textureCompressionBC &&
 			(get_driver_vendor() == driver_vendor::V3DV || get_driver_vendor() == driver_vendor::PANVK))
 		{
@@ -1168,7 +1176,13 @@ namespace vk
 		// enabled_features.shaderCullDistance = VK_TRUE;  // Alt notation of clip distance
 
 		enabled_features.samplerAnisotropy = VK_TRUE;
+#if defined(__APPLE__) && TARGET_OS_IPHONE
+		// See physical_device::get_physical_device_features: BC is unavailable
+		// on iOS Metal whatever MoltenVK reports, so do not enable it either.
+		enabled_features.textureCompressionBC = VK_FALSE;
+#else
 		enabled_features.textureCompressionBC = pgpu->features.textureCompressionBC;
+#endif
 		enabled_features.shaderStorageBufferArrayDynamicIndexing = VK_TRUE;
 
 		// Optionally disable unsupported stuff
