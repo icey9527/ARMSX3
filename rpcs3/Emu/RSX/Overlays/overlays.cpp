@@ -120,6 +120,10 @@ namespace rsx
 
 					if (!last_state)
 					{
+						if (button_id == pad_button::cross || button_id == pad_button::circle)
+						{
+							::overlays.notice("Overlay input: %s pressed on pad %d", button_id == pad_button::cross ? "cross" : "circle", pad_index);
+						}
 						// The button was not pressed before, so this is a new button press. Reset auto-repeat.
 						timestamp[pad_index] = steady_clock::now();
 						initial_timestamp[pad_index] = timestamp[pad_index];
@@ -230,6 +234,14 @@ namespace rsx
 				const PadInfo& rinfo = handler->GetInfo();
 
 				const bool ignore_gamepad_input = (!rinfo.now_connect || !input::g_pads_intercepted);
+				static thread_local bool s_last_ignore = false;
+				static thread_local bool s_ignore_logged = false;
+				if (!s_ignore_logged || s_last_ignore != ignore_gamepad_input)
+				{
+					s_ignore_logged = true;
+					s_last_ignore = ignore_gamepad_input;
+					::overlays.notice("Overlay input: ignore_gamepad_input=%d now_connect=%d pads_intercepted=%d", ignore_gamepad_input, rinfo.now_connect, input::g_pads_intercepted.load());
+				}
 
 				const pad_button cross_button  = g_cfg.sys.enter_button_assignment == enter_button_assign::circle ? pad_button::circle : pad_button::cross;
 				const pad_button circle_button = g_cfg.sys.enter_button_assignment == enter_button_assign::circle ? pad_button::cross : pad_button::circle;

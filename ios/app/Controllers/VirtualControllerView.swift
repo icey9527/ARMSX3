@@ -384,8 +384,10 @@ private struct PadPieceView<Content: View>: View {
             .opacity(placement.hidden ? (editing ? 0.3 : 0) : 1)
             .environment(\.padPieceOpacity, inheritedOpacity * placement.opacity)
             .environment(\.padTouchScale, inheritedTouch * placement.touch)
-            // A cluster's split buttons are pieces of their own inside it, so they still need its touches.
-            .allowsHitTesting(!placement.hidden && (!editing || !piece.members.isEmpty))
+            // Only the sticks take touches of their own; every other piece lets the finger
+            // through to PadTouchSurface behind, or a press on the art itself is swallowed
+            // by the foreground SwiftUI view and never reaches the touch tracker.
+            .allowsHitTesting(!placement.hidden && (editing ? !piece.members.isEmpty : (piece == .lstick || piece == .rstick)))
             .background {
                 GeometryReader { geometry in
                     Color.clear.preference(key: PadPieceFrames.self,

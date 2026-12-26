@@ -174,11 +174,30 @@ Rpcs3IOS_Status Rpcs3IOS_SetPlayerPadState(int32_t player, uint32_t buttons_mask
 		return RPCS3_IOS_STATUS_PAD_UNAVAILABLE;
 	}
 
+	// Mirror into the external state the overlays read. apply_copilots() normally copies
+	// m_buttons there on the pad thread, but only for connected pads and only while that
+	// loop runs; a dialog must see a press even if either condition lapses.
+	pad->m_buttons_external.resize(pad->m_buttons.size());
+	for (usz i = 0; i < pad->m_buttons.size(); i++)
+	{
+		const Button& src = pad->m_buttons[i];
+		ButtonExternal& dst = pad->m_buttons_external[i];
+		dst.m_offset = src.m_offset;
+		dst.m_outKeyCode = src.m_outKeyCode;
+		dst.m_value = src.m_value;
+		dst.m_pressed = src.m_pressed;
+	}
+
 	// 128 is a centred stick, AnalogStick's own default.
 	pad->m_sticks[0].m_value = lx;
 	pad->m_sticks[1].m_value = ly;
 	pad->m_sticks[2].m_value = rx;
 	pad->m_sticks[3].m_value = ry;
+	for (usz i = 0; i < pad->m_sticks.size(); i++)
+	{
+		pad->m_sticks_external[i].m_offset = pad->m_sticks[i].m_offset;
+		pad->m_sticks_external[i].m_value = pad->m_sticks[i].m_value;
+	}
 
 	return RPCS3_IOS_STATUS_OK;
 }

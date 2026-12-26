@@ -25,13 +25,21 @@ import GameController
     private var padTouchOK = 0
     private var padControllerOK = 0
     private var padFailed = 0
+    private var padLastMask: UInt32 = 0
+    private var padLastNonzeroMask: UInt32 = 0
+    private var padCrossPresses = 0
     private var stopStatus: Int?
 
     private init() {}
 
     // Called by the touch pad and the controller poller with each call's status.
-    func countPad(source: PadSource, status: Int) {
+    func countPad(source: PadSource, status: Int, mask: UInt32 = 0) {
         guard active else { return }
+        if status == 0 {
+            if mask & 0x10 != 0 && padLastMask & 0x10 == 0 { padCrossPresses += 1 }
+            padLastMask = mask
+            if mask != 0 { padLastNonzeroMask = mask }
+        }
         if status != 0 {
             padFailed += 1
         } else if source == .touch {
@@ -56,6 +64,9 @@ import GameController
         padTouchOK = 0
         padControllerOK = 0
         padFailed = 0
+        padLastMask = 0
+        padLastNonzeroMask = 0
+        padCrossPresses = 0
         stopStatus = nil
         await sampleFrames()
         write(rotate: true)
@@ -118,6 +129,9 @@ import GameController
             "pad_touch_ok": padTouchOK,
             "pad_controller_ok": padControllerOK,
             "pad_failed": padFailed,
+            "pad_last_mask": padLastMask,
+            "pad_last_nonzero_mask": padLastNonzeroMask,
+            "pad_cross_presses": padCrossPresses,
             "controller_connected": !GCController.controllers().isEmpty,
             "audio_session_active": Rpcs3Bridge.audioSessionActive(),
             "stop_status": stopStatus.map { $0 as Any } ?? NSNull(),

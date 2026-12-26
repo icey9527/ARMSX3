@@ -84,8 +84,9 @@ import Foundation
 
     func send(source: SessionRecord.PadSource) {
         // The façade calls completions on main.
+        let sentMask = mask
         let count: (Int) -> Void = { status in
-            MainActor.assumeIsolated { SessionRecord.shared.countPad(source: source, status: status) }
+            MainActor.assumeIsolated { SessionRecord.shared.countPad(source: source, status: status, mask: sentMask) }
         }
         let s = sticks()
         if player == 0 {
