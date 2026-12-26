@@ -140,7 +140,31 @@ std::shared_ptr<usb_device> usb_device_usio::make_instance(u32, const std::array
 
 u16 usb_device_usio::get_num_emu_devices()
 {
-	return 1;
+	// USIO is an arcade I/O board. Attaching it to every title misroutes
+	// input for normal PS3 games (e.g. BLJS10244, where Cross must reach
+	// cellPad), so it is off by default and only enabled explicitly or
+	// for known System 357/369 arcade titles.
+	if (g_cfg.io.usio_emulated_mode)
+	{
+		return 1;
+	}
+
+	static constexpr std::string_view arcade_titles[] = {
+		"DBZBR0000", "DE4D00000", "DPSE00000", "EXVSFB000", "RZST00000",
+		"SZAKB0000", "T6AR00000", "T6BR00000", "TAIKOGRN0", "TTT2A0000",
+		"TTT2U0000",
+	};
+
+	const std::string title_id = Emu.GetTitleID();
+	for (const std::string_view arcade_title : arcade_titles)
+	{
+		if (title_id == arcade_title)
+		{
+			return 1;
+		}
+	}
+
+	return 0;
 }
 
 void usb_device_usio::control_transfer(u8 bmRequestType, u8 bRequest, u16 wValue, u16 wIndex, u16 wLength, u32 buf_size, u8* buf, UsbTransfer* transfer)

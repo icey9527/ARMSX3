@@ -603,23 +603,41 @@ usb_handler_thread::usb_handler_thread()
 		transfers[index].transfer_id = index;
 	}
 
-	// Arcade (from cAmSX3 by Psy3d): a game can carry its own USIO button layout in config/usio_<TITLE_ID>.yml
-	// (desktop RPCS3 does this with per-game pad profiles). Falls back to usio.yml.
+	// USIO is off unless explicitly enabled or the title is a known arcade
+	// title (see usb_device_usio::get_num_emu_devices). Normal PS3 titles
+	// must not load usio.yml or attach the board. An empty usio.yml left
+	// behind by earlier builds is residue: remove it.
+	if (usb_device_usio::get_num_emu_devices() > 0)
 	{
-		const std::string title_id = Emu.GetTitleID();
-		const std::string per_game_id = "usio_" + title_id;
-		g_cfg_usio.cfg_id = (!title_id.empty() && fs::is_file(fs::get_config_dir(true) + per_game_id + ".yml")) ? per_game_id : "usio";
-		sys_usbd.notice("USIO config file: %s.yml", g_cfg_usio.cfg_id);
-		arcade_log::write(fmt::format("USB: game %s - USIO handler mode: %s, USIO button file: %s.yml", title_id, g_cfg.io.usio_mode.get(), g_cfg_usio.cfg_id));
-	}
+		// Arcade (from cAmSX3 by Psy3d): a game can carry its own USIO button layout in config/usio_<TITLE_ID>.yml
+		// (desktop RPCS3 does this with per-game pad profiles). Falls back to usio.yml.
+		{
+			const std::string title_id = Emu.GetTitleID();
+			const std::string per_game_id = "usio_" + title_id;
+			g_cfg_usio.cfg_id = (!title_id.empty() && fs::is_file(fs::get_config_dir(true) + per_game_id + ".yml")) ? per_game_id : "usio";
+			sys_usbd.notice("USIO config file: %s.yml", g_cfg_usio.cfg_id);
+			arcade_log::write(fmt::format("USB: game %s - USIO handler mode: %s, USIO button file: %s.yml", title_id, g_cfg.io.usio_mode.get(), g_cfg_usio.cfg_id));
+		}
 
-	if (!g_cfg_usio.load())
+		if (!g_cfg_usio.load())
+		{
+			sys_usbd.notice("Could not load usio config. Using defaults.");
+			arcade_log::write("USB: USIO button file missing/unreadable - using built-in defaults");
+		}
+
+		sys_usbd.notice("USIO config=\n", g_cfg_usio.to_string());
+	}
+	else
 	{
-		sys_usbd.notice("Could not load usio config. Using defaults.");
-		arcade_log::write("USB: USIO button file missing/unreadable - using built-in defaults");
+		const std::string usio_yml = fs::get_config_dir(true) + "usio.yml";
+		fs::stat_t usio_stat{};
+		if (fs::get_stat(usio_yml, usio_stat) && !usio_stat.is_directory && usio_stat.size == 0)
+		{
+			fs::remove_file(usio_yml);
+			sys_usbd.notice("Removed empty residual usio.yml");
+		}
+		sys_usbd.notice("USIO emulated mode off for title %s", Emu.GetTitleID());
 	}
-
-	sys_usbd.notice("USIO config=\n", g_cfg_usio.to_string());
 
 	if (g_cfg.io.ghltar == ghltar_handler::one_controller || g_cfg.io.ghltar == ghltar_handler::two_controllers)
 	{
