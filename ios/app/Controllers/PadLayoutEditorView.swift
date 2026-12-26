@@ -82,6 +82,7 @@ struct PadLayoutEditorView: View {
             ZStack {
                 canvas
                 VirtualControllerView(serial: editor.serial)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
                 PadEditorMarks(editor: editor, accent: accent)
                     .allowsHitTesting(false)
                 if let stick = editor.selected, stick.isStick, editor.current.floating.contains(stick), !editor.trying {
@@ -351,8 +352,8 @@ struct PadLayoutEditorView: View {
         let others = editor.current.movable.filter { $0 != piece && !editor.current[$0].hidden }.compactMap { editor.frames[$0] }
         let top = barFrame.maxY + 8, bottom = area.height - size.height - 8
         var best = (cost: CGFloat.infinity, centre: CGPoint(x: area.width / 2, y: top + size.height / 2))
-        for y in stride(from: top, through: max(top, bottom), by: 8) {
-            for x in stride(from: 12, through: max(12, area.width - size.width - 12), by: 8) {
+        for y in stride(from: top, through: max(top, bottom), by: 24) {
+            for x in stride(from: 12, through: max(12, area.width - size.width - 12), by: 24) {
                 let card = CGRect(x: x, y: y, width: size.width, height: size.height)
                 var cost = others.reduce(CGFloat(0)) { total, frame in
                     let shared = card.intersection(frame)
@@ -364,7 +365,9 @@ struct PadLayoutEditorView: View {
                 if cost < best.cost { best = (cost, CGPoint(x: card.midX, y: card.midY)) }
             }
         }
-        return best.centre
+        // Never dock partly off screen, whatever the bar or panel measured.
+        return CGPoint(x: min(max(best.centre.x, size.width / 2 + 8), max(size.width / 2 + 8, area.width - size.width / 2 - 8)),
+                       y: min(max(best.centre.y, size.height / 2 + 8), max(size.height / 2 + 8, area.height - size.height / 2 - 8)))
     }
 
     // MARK: Readout and hint
@@ -1071,7 +1074,10 @@ struct PadPieceEditOverlay: View {
             let frame = geometry.frame(in: .named(VirtualControllerView.space))
             let nearRight = frame.maxX + 4 > editor.area.width - 44
             let nearBottom = frame.maxY + 4 > editor.area.height - 44
-            let corner = CGPoint(x: nearRight ? -4 : geometry.size.width + 4, y: nearBottom ? -4 : geometry.size.height + 4)
+            // Keep the 44 pt hit frame inside the piece: a handle centred
+            // outside the parent's bounds is not hit-testable there.
+            let corner = CGPoint(x: nearRight ? 22 : max(22, geometry.size.width - 22),
+                                 y: nearBottom ? 22 : max(22, geometry.size.height - 22))
             Circle()
                 .fill(accent)
                 .overlay(Circle().stroke(OverlayTheme.shell, lineWidth: 2))

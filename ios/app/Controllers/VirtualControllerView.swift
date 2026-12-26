@@ -193,11 +193,13 @@ struct VirtualControllerView: View {
             PadTouches.shared.layout(PadTouches.shared.frames, clusters: Self.clusters(layout))
         }
         .onPreferenceChange(PadPieceFrames.self) { frames in
-            MainActor.assumeIsolated { editor?.frames = frames }
+            // Publishing an equal dictionary still re-renders the editor, whose
+            // re-layout republishes the frames: an endless main-thread loop.
+            MainActor.assumeIsolated { if editor?.frames != frames { editor?.frames = frames } }
         }
-        .compatOnChange(of: slot, initial: true) { _, slot in editor?.slot = slot }
-        .compatOnChange(of: padSize, initial: true) { _, size in editor?.area = size }
-        .compatOnChange(of: bookFold, initial: true) { _, fold in editor?.fold = fold }
+        .compatOnChange(of: slot, initial: true) { _, slot in if editor?.slot != slot { editor?.slot = slot } }
+        .compatOnChange(of: padSize, initial: true) { _, size in if editor?.area != size { editor?.area = size } }
+        .compatOnChange(of: bookFold, initial: true) { _, fold in if editor?.fold != fold { editor?.fold = fold } }
         // Leaving the active state or hiding the pad lifts every finger, so nothing stays held.
         .compatOnChange(of: scenePhase) { _, phase in
             if phase != .active { PadTouches.shared.liftAll() }
@@ -375,6 +377,7 @@ private struct PadPieceView<Content: View>: View {
 
     var body: some View {
         let placement = placement
+        let shift = offset(placement)
         let drawn = CGSize(width: base.width * placement.size, height: base.height * placement.size)
         let editing = editor.map { !$0.trying } ?? false
         // Hidden until the default spot is known, so a moved piece never flashes there first.
@@ -402,8 +405,19 @@ private struct PadPieceView<Content: View>: View {
             .transformPreference(PadArtFrames.self) { if placement.hidden { $0 = [:] } }
             .transformPreference(PadStickFrames.self) { if placement.hidden { $0 = [:] } }
             .transformPreference(PadMotionFrames.self) { if placement.hidden { $0 = [:] } }
-            .offset(offset(placement))
-            .compatOnGeometryChange(for: CGRect.self) { $0.frame(in: .named(VirtualControllerView.space)) } action: { home = $0 }
+            .offset(shift)
+            .compatOnGeometryChange(for: CGRect.self) { $0.frame(in: .named(VirtualControllerView.space)) } action: { measured in
+                // `home` is the un-shifted layout spot the offset is computed
+                // from. Storing the shifted frame fed the offset back into
+                // itself: the piece oscillated between its layout spot and
+                // its placed centre, republishing frames every runloop and
+                // freezing the editor as soon as a piece was moved.
+                let unshifted = measured.offsetBy(dx: -shift.width, dy: -shift.height)
+                if abs(unshifted.minX - home.minX) > 0.5 || abs(unshifted.minY - home.minY) > 0.5
+                    || abs(unshifted.width - home.width) > 0.5 || abs(unshifted.height - home.height) > 0.5 {
+                    home = unshifted
+                }
+            }
     }
 
     private func offset(_ placement: PadPlacement) -> CGSize {
